@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { jsPDF } from "jspdf";
 import { API_URL } from "./config";
 import { fechaCalendario, mostrarFecha } from "./utils/fechas";
 import {
@@ -1022,7 +1021,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
             Evaluación completa y guardada. Número de registro: <strong>#{evaluacionId}</strong>.
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            <button type="button" onClick={descargarPDF} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 font-bold">📄 Ver / Descargar PDF</button>
+            <button type="button" onClick={abrirPDF} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 font-bold">📄 Ver / Descargar PDF</button>
             <button type="button" onClick={enviarDrive} disabled={enviandoDrive} className="bg-blue-700 hover:bg-blue-800 disabled:bg-gray-400 text-white rounded-xl p-3 font-bold">
               {enviandoDrive ? "☁️ Enviando a Google Drive..." : "☁️ Enviar a Google Drive"}
             </button>
