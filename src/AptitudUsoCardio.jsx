@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { jsPDF } from "jspdf";
 import { API_URL } from "./config";
 import { fechaCalendario, mostrarFecha } from "./utils/fechas";
 import {
@@ -89,6 +90,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
     paletas_internas: { estado: "", observaciones: "" }
   });
   const [guardando, setGuardando] = useState(false);
+  const [enviandoDrive, setEnviandoDrive] = useState(false);
   const [evaluacionId, setEvaluacionId] = useState(null);
   const [evaluacionNueva, setEvaluacionNueva] = useState(false);
   const [cargandoEvaluacion, setCargandoEvaluacion] = useState(true);
@@ -310,7 +312,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
   };
 
   const iniciarVerificacionRIC37 = () => {
-    if (!equipo?.id || !puedeContinuarParametros) return;
+    if (!equipo?.id || cargandoEvaluacion || !ultimoMantenimientoUsuario) return;
     setErrorGuardado("");
     localStorage.setItem(CLAVE_RIC37_AU_CARDIO, JSON.stringify({
       origen: "au_cardio",
@@ -369,12 +371,16 @@ export default function AptitudUsoCardio({ setVista, personal }) {
 
   const guardarEvaluacion = async () => {
     setErrorGuardado("");
-    if (!puedeContinuarParametros || !parametrosConformes) {
-      setErrorGuardado("No se puede completar la etapa 3: el preventivo, el mantenimiento de usuario y todos los parámetros esenciales deben estar conformes.");
+    if (!ultimoMantenimientoUsuario) {
+      setErrorGuardado("No se encontró un mantenimiento de usuario registrado para este equipo.");
       return;
     }
-    if (!ric37 || ric37.resultado !== "CONFORME") {
-      setErrorGuardado("Antes de completar la etapa 3 debe finalizar el RIC37 con resultado CONFORME.");
+    if (!ric37) {
+      setErrorGuardado("Debe finalizar el RIC37 antes de completar la evaluación. El resultado puede ser conforme o no conforme.");
+      return;
+    }
+    if (!etapa4Completa) {
+      setErrorGuardado("Complete las cuatro verificaciones funcionales y agregue observaciones en las que resulten no conformes.");
       return;
     }
     const pendientes = [
@@ -433,12 +439,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         tiempo_carga_s: tiempoCarga,
         observacion_carga: observacionCarga
       },
-      verificaciones_funcionales: Object.values(verificacionesFuncionales).every((item) =>
-        ["CONFORME", "NO CONFORME", "NO APLICA"].includes(item.estado) &&
-        (item.estado !== "NO CONFORME" || String(item.observaciones || "").trim())
-      )
-        ? Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({ codigo, estado: item.estado, observaciones: item.observaciones }))
-        : null
+      verificaciones_funcionales: Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({ codigo, estado: item.estado, observaciones: item.observaciones }))
     };
 
     try {
@@ -525,8 +526,9 @@ export default function AptitudUsoCardio({ setVista, personal }) {
       ? "NO CONFORME"
       : "CONFORME";
   const estadoEtapa2 = estadoMantenimientoUsuario;
-  const puedeContinuarUsuario = estadoPreventivo === "CONFORME";
-  const puedeContinuarParametros = puedeContinuarUsuario && estadoEtapa2 === "CONFORME";
+  // La conformidad se registra, pero no bloquea la continuidad.
+  const puedeContinuarUsuario = !cargandoEstadisticas && !errorEstadisticas;
+  const puedeContinuarParametros = !cargandoMantenimientoUsuario && !errorMantenimientoUsuario && Boolean(ultimoMantenimientoUsuario);
   const estadosTodosParametros = [
     ...estadosPotencia.map((x) => x.conforme),
     estadoPotenciaMax,
@@ -536,9 +538,14 @@ export default function AptitudUsoCardio({ setVista, personal }) {
   ];
   const parametrosCompletos = estadosTodosParametros.every((valor) => valor === true || valor === false);
   const parametrosConformes = estadosTodosParametros.every((valor) => valor === true);
-  const estadoEtapa3 = !puedeContinuarParametros || !parametrosCompletos || ric37?.resultado !== "CONFORME"
+  const estadoEtapa3 = !parametrosCompletos || !ric37
     ? estadosTodosParametros.some((valor) => valor === false) ? "NO CONFORME" : "PENDIENTE"
-    : parametrosConformes ? "CONFORME" : "NO CONFORME";
+    : estadosTodosParametros.some((valor) => valor === false) || ric37.resultado !== "CONFORME" ? "NO CONFORME" : "CONFORME";
+  const etapa4Completa = Object.values(verificacionesFuncionales).every((item) =>
+    ["CONFORME", "NO CONFORME", "NO APLICA"].includes(item.estado) &&
+    (item.estado !== "NO CONFORME" || String(item.observaciones || "").trim())
+  );
+  const todasLasEtapasCompletas = Boolean(equipo?.id) && Boolean(ultimoMantenimientoUsuario) && parametrosCompletos && Boolean(ric37) && etapa4Completa;
 
   const actualizarMedicionPotencia = (referencia, valor) => {
     setMedicionesPotencia((actual) => ({ ...actual, [referencia]: valor }));
@@ -721,7 +728,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
               : "La etapa 1 todavía no está conforme. Se necesita un último mantenimiento de usuario registrado y con todos sus controles conformes para habilitar esta etapa."}
           </div>
         )}
-        <fieldset disabled={!puedeContinuarParametros} className={!puedeContinuarParametros ? "opacity-50" : ""}>
+        <div>
         <div className="space-y-3">
           <section className="bg-gray-50 rounded-lg p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -830,7 +837,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
             </select>
           </section>
         </div>
-        </fieldset>
+        </div>
 
         <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
           <h3 className="font-bold text-gray-900">7. Verificación de seguridad eléctrica</h3>
@@ -842,7 +849,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           ) : (
             <p className="mt-3 text-sm text-amber-800">RIC37 pendiente. La etapa 3 no podrá completarse hasta finalizarlo.</p>
           )}
-          <button type="button" onClick={iniciarVerificacionRIC37} disabled={!puedeContinuarParametros || cargandoEvaluacion} className="w-full mt-3 bg-blue-700 hover:bg-blue-800 disabled:bg-gray-300 text-white rounded-xl p-3 font-bold">
+          <button type="button" onClick={iniciarVerificacionRIC37} disabled={cargandoEvaluacion || !ultimoMantenimientoUsuario} className="w-full mt-3 bg-blue-700 hover:bg-blue-800 disabled:bg-gray-300 text-white rounded-xl p-3 font-bold">
             {ric37 ? "Volver a realizar verificación RIC37" : "⚡ Realizar verificación de seguridad eléctrica"}
           </button>
         </div>
@@ -951,10 +958,10 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           <button
             type="button"
             onClick={guardarEvaluacion}
-            disabled={guardando || cargandoEvaluacion || !puedeContinuarParametros || !parametrosConformes || ric37?.resultado !== "CONFORME"}
+            disabled={guardando || cargandoEvaluacion || !todasLasEtapasCompletas}
             className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl p-3 font-semibold"
           >
-            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : evaluacionId ? "Guardar evaluación" : ric37?.resultado !== "CONFORME" ? "Complete RIC37 para guardar" : "Guardar etapa 3 (aptitud pendiente)"}
+            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : "Guardar evaluación completa"}
           </button>
           {evaluacionId && (
             <button type="button" onClick={() => { limpiarContextoLocal(); setVista("equipos"); }} className="flex-1 bg-gray-600 hover:bg-gray-700 text-white rounded-xl p-3 font-semibold">
