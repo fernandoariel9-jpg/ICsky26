@@ -12,7 +12,7 @@ const CLAVE_EQUIPO = "equipoAptitudCardio";
 const CLAVE_RIC37_AU_CARDIO = "au_cardio:ric37-contexto";
 const CLAVE_RESULTADO_RIC37 = (equipoId) => `au_cardio:ric37-result:${equipoId}`;
 const CLAVE_BORRADOR = (equipoId) => `au_cardio:borrador:${equipoId}`;
-const ETAPAS = ["Resumen técnico del equipo", "Último mantenimiento de usuario", "Parámetros esenciales", "Verificación funcional", "Etapa 5"];
+const ETAPAS = ["Resumen técnico del equipo", "Último mantenimiento de usuario", "Parámetros esenciales", "Verificación funcional"];
 
 function TarjetaEtapa({ titulo, ayuda, children }) {
   return (
@@ -941,20 +941,6 @@ export default function AptitudUsoCardio({ setVista, personal }) {
                 ? "NO CONFORME"
                 : "CONFORME"
           }
-        </div>
-        <button
-          type="button"
-          onClick={guardarEvaluacion}
-          disabled={guardando || cargandoEvaluacion || !evaluacionId || !Object.values(verificacionesFuncionales).every((item) => item.estado) || Object.values(verificacionesFuncionales).some((item) => item.estado === "NO CONFORME" && !item.observaciones.trim())}
-          className="mt-4 w-full rounded-xl bg-blue-600 p-3 font-semibold text-white hover:bg-blue-700 disabled:bg-gray-300"
-        >
-          {guardando ? "Guardando..." : "Guardar verificación funcional"}
-        </button>
-      </TarjetaEtapa>
-
-      <TarjetaEtapa titulo="5. Etapa 5 — Pendiente de definición" ayuda="Esta etapa se incorporará cuando definamos sus controles y criterios de conformidad.">
-        <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">
-          Etapa pendiente de diseño. No puede considerarse conforme ni habilitar el Apto de Uso.
         </div>
       </TarjetaEtapa>
 
