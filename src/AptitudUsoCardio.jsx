@@ -433,7 +433,10 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         tiempo_carga_s: tiempoCarga,
         observacion_carga: observacionCarga
       },
-      verificaciones_funcionales: Object.values(verificacionesFuncionales).some((item) => item.estado)
+      verificaciones_funcionales: Object.values(verificacionesFuncionales).every((item) =>
+        ["CONFORME", "NO CONFORME", "NO APLICA"].includes(item.estado) &&
+        (item.estado !== "NO CONFORME" || String(item.observaciones || "").trim())
+      )
         ? Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({ codigo, estado: item.estado, observaciones: item.observaciones }))
         : null
     };
@@ -850,7 +853,11 @@ export default function AptitudUsoCardio({ setVista, personal }) {
               <article key={codigo} className="rounded-xl border bg-gray-50 p-3">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold text-gray-800">{titulo}</h3>
-                  <EstadoParametro conforme={item.estado === "CONFORME" ? true : item.estado === "NO CONFORME" ? false : null} />
+                  {item.estado === "NO APLICA" ? (
+                    <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-bold text-gray-600">NO APLICA</span>
+                  ) : (
+                    <EstadoParametro conforme={item.estado === "CONFORME" ? true : item.estado === "NO CONFORME" ? false : null} />
+                  )}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {[
