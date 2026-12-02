@@ -82,6 +82,12 @@ export default function AptitudUsoCardio({ setVista, personal }) {
   const [observacionOnda, setObservacionOnda] = useState("");
   const [tiempoCarga, setTiempoCarga] = useState("");
   const [observacionCarga, setObservacionCarga] = useState("");
+  const [verificacionesFuncionales, setVerificacionesFuncionales] = useState({
+    alarmas_ecg: { estado: "", observaciones: "" },
+    impresion_registro: { estado: "", observaciones: "" },
+    descarga_automatica: { estado: "", observaciones: "" },
+    paletas_internas: { estado: "", observaciones: "" }
+  });
   const [guardando, setGuardando] = useState(false);
   const [evaluacionId, setEvaluacionId] = useState(null);
   const [evaluacionNueva, setEvaluacionNueva] = useState(false);
@@ -139,6 +145,12 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         setObservacionOnda(borrador.observacionOnda || "");
         setTiempoCarga(borrador.tiempoCarga || "");
         setObservacionCarga(borrador.observacionCarga || "");
+        setVerificacionesFuncionales(borrador.verificacionesFuncionales || {
+          alarmas_ecg: { estado: "", observaciones: "" },
+          impresion_registro: { estado: "", observaciones: "" },
+          descarga_automatica: { estado: "", observaciones: "" },
+          paletas_internas: { estado: "", observaciones: "" }
+        });
       }
     } catch { /* Se ignora un borrador local inválido. */ }
   }, [equipo?.id]);
@@ -232,6 +244,26 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         const sincronismoGuardado = filas.find((item) => item.grupo === "SINCRONISMO");
         const ondaGuardada = filas.find((item) => item.grupo === "FORMA_ONDA");
         const cargaGuardada = filas.find((item) => item.grupo === "CARGA");
+        const filasFuncionales = filas.filter((item) => item.grupo === "VERIFICACION_FUNCIONAL");
+        const funcionalesIniciales = {
+          alarmas_ecg: { estado: "", observaciones: "" },
+          impresion_registro: { estado: "", observaciones: "" },
+          descarga_automatica: { estado: "", observaciones: "" },
+          paletas_internas: { estado: "", observaciones: "" }
+        };
+        filasFuncionales.forEach((item) => {
+          const clave = ({
+            1: "alarmas_ecg",
+            2: "impresion_registro",
+            3: "descarga_automatica",
+            4: "paletas_internas"
+          })[Number(item.orden)];
+          if (clave) funcionalesIniciales[clave] = {
+            estado: item.medicion || "",
+            observaciones: item.observaciones || ""
+          };
+        });
+        setVerificacionesFuncionales(funcionalesIniciales);
         const energia50 = energia(50);
         const energia100 = energia(100);
         const energia200 = energia(200);
@@ -297,7 +329,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
     localStorage.setItem(CLAVE_BORRADOR(equipo.id), JSON.stringify({
       medicionesPotencia, potenciaMaxFabricante, potenciaMaxMedida, observacionesPotencia,
       observacionPotenciaMax, sincronismo, observacionSincronismo, tipoOnda, ondaCoincide,
-      observacionOnda, tiempoCarga, observacionCarga
+      observacionOnda, tiempoCarga, observacionCarga, verificacionesFuncionales
     }));
     setVista("ric37");
   };
@@ -400,7 +432,13 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         observacion_onda: observacionOnda,
         tiempo_carga_s: tiempoCarga,
         observacion_carga: observacionCarga
-      }
+      },
+      verificaciones_funcionales: Object.values(verificacionesFuncionales).every((item) =>
+        ["CONFORME", "NO CONFORME", "NO APLICA"].includes(item.estado) &&
+        (item.estado !== "NO CONFORME" || String(item.observaciones || "").trim())
+      )
+        ? Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({ codigo, estado: item.estado, observaciones: item.observaciones }))
+        : null
     };
 
     try {
@@ -791,10 +829,89 @@ export default function AptitudUsoCardio({ setVista, personal }) {
 
       </TarjetaEtapa>
 
-      <TarjetaEtapa titulo="4. Verificación funcional" ayuda="Esta etapa se incorporará cuando definamos sus controles y criterios de conformidad.">
-        <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">
-          Etapa pendiente de diseño. No puede considerarse conforme ni habilitar el Apto de Uso.
+      <TarjetaEtapa
+        titulo="4. Verificación funcional"
+        ayuda="Seleccione el resultado de cada verificación. Las observaciones solo se solicitan cuando el resultado es No conforme."
+      >
+        <div className="space-y-3">
+          {[
+            ["alarmas_ecg", "A. Activación de alarmas de ECG alta y baja"],
+            ["impresion_registro", "B. Impresión de registro"],
+            ["descarga_automatica", "C. Descarga automática"],
+            ["paletas_internas", "D. Paletas internas"]
+          ].map(([codigo, titulo]) => {
+            const item = verificacionesFuncionales[codigo];
+            const actualizar = (campo, valor) => setVerificacionesFuncionales((actual) => ({
+              ...actual,
+              [codigo]: {
+                ...actual[codigo],
+                [campo]: valor,
+                ...(campo === "estado" && valor !== "NO CONFORME" ? { observaciones: "" } : {})
+              }
+            }));
+            return (
+              <article key={codigo} className="rounded-xl border bg-gray-50 p-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold text-gray-800">{titulo}</h3>
+                  {item.estado === "NO APLICA" ? (
+                    <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-bold text-gray-600">NO APLICA</span>
+                  ) : (
+                    <EstadoParametro conforme={item.estado === "CONFORME" ? true : item.estado === "NO CONFORME" ? false : null} />
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    ["CONFORME", "Conforme", "border-green-300"],
+                    ["NO CONFORME", "No conforme", "border-red-300"],
+                    ["NO APLICA", "No aplica", "border-gray-300"]
+                  ].map(([valor, etiqueta, borde]) => (
+                    <label key={valor} className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm ${borde} ${item.estado === valor ? "ring-2 ring-blue-500" : ""}`}>
+                      <input
+                        type="radio"
+                        name={`verificacion-${codigo}`}
+                        value={valor}
+                        checked={item.estado === valor}
+                        onChange={() => actualizar("estado", valor)}
+                      />
+                      {etiqueta}
+                    </label>
+                  ))}
+                </div>
+                {item.estado === "NO CONFORME" && (
+                  <CampoObservacion
+                    id={`obs-funcional-${codigo}`}
+                    valor={item.observaciones}
+                    onChange={(valor) => actualizar("observaciones", valor)}
+                  />
+                )}
+              </article>
+            );
+          })}
         </div>
+        <div className={`mt-4 rounded-xl p-3 text-sm font-bold ${
+          Object.values(verificacionesFuncionales).every((item) => item.estado) &&
+          !Object.values(verificacionesFuncionales).some((item) => item.estado === "NO CONFORME")
+            ? "bg-green-100 text-green-800"
+            : Object.values(verificacionesFuncionales).some((item) => item.estado === "NO CONFORME")
+              ? "bg-red-100 text-red-800"
+              : "bg-amber-100 text-amber-800"
+        }`}>
+          ETAPA 4: {
+            !Object.values(verificacionesFuncionales).every((item) => item.estado)
+              ? "PENDIENTE"
+              : Object.values(verificacionesFuncionales).some((item) => item.estado === "NO CONFORME")
+                ? "NO CONFORME"
+                : "CONFORME"
+          }
+        </div>
+        <button
+          type="button"
+          onClick={guardarEvaluacion}
+          disabled={guardando || cargandoEvaluacion || !evaluacionId || !Object.values(verificacionesFuncionales).every((item) => item.estado) || Object.values(verificacionesFuncionales).some((item) => item.estado === "NO CONFORME" && !item.observaciones.trim())}
+          className="mt-4 w-full rounded-xl bg-blue-600 p-3 font-semibold text-white hover:bg-blue-700 disabled:bg-gray-300"
+        >
+          {guardando ? "Guardando..." : "Guardar verificación funcional"}
+        </button>
       </TarjetaEtapa>
 
       <TarjetaEtapa titulo="5. Etapa 5 — Pendiente de definición" ayuda="Esta etapa se incorporará cuando definamos sus controles y criterios de conformidad.">
