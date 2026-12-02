@@ -303,103 +303,48 @@ export default function AptitudUsoCardio({ setVista, personal }) {
     return () => { activo = false; };
   }, [equipo?.id]);
 
-  const obtenerEvaluacionGuardada = async () => {
-    if (!evaluacionId || !todasLasEtapasCompletas) throw new Error("La evaluación todavía no está completa.");
+  const abrirPDF = async () => {
+    if (!evaluacionId || !todasLasEtapasCompletas) {
+      setErrorGuardado("La evaluación debe estar completa y guardada antes de generar el PDF.");
+      return;
+    }
     const token = localStorage.getItem("personal_token") || "";
-    const respuesta = await fetch(`${API_URL.AuCardio}/equipo/${equipo.id}/ultima`, {
-      headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
-    });
-    const data = await respuesta.json().catch(() => ({}));
-    if (!respuesta.ok || !data.evaluacion || Number(data.evaluacion.id) !== Number(evaluacionId)) {
-      throw new Error(data.error || "No se pudo validar la evaluación guardada.");
+    const url = API_URL.AuCardio + "/" + evaluacionId + "/pdf";
+    try {
+      const respuesta = await fetch(url, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      if (!respuesta.ok) {
+        const data = await respuesta.json().catch(() => ({}));
+        throw new Error(data.error || "No se pudo generar el PDF institucional.");
+      }
+      const blob = await respuesta.blob();
+      const archivoUrl = URL.createObjectURL(blob);
+      window.open(archivoUrl, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(archivoUrl), 60000);
+    } catch (error) {
+      setErrorGuardado(error.message || "No se pudo abrir el PDF.");
     }
-    const filas = data.evaluacion.mediciones || [];
-    const esenciales = filas.filter(x => x.grupo !== "VERIFICACION_FUNCIONAL");
-    const funcionales = filas.filter(x => x.grupo === "VERIFICACION_FUNCIONAL");
-    if (esenciales.length !== 7 || funcionales.length !== 4 ||
-        esenciales.some(x => x.medicion === null || x.medicion === "" || x.conforme === null) ||
-        funcionales.some(x => !["CONFORME", "NO CONFORME", "NO APLICA"].includes(x.medicion)) ||
-        filas.some(x => x.conforme === false && !String(x.observaciones || "").trim())) {
-      throw new Error("El registro guardado está incompleto. No se permite exportarlo.");
-    }
-    return data.evaluacion;
-  };
-
-  const generarPDF = async () => {
-    const registro = await obtenerEvaluacionGuardada();
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
-    const margen = 14, ancho = 182;
-    let y = 18;
-    const texto = (valor) => String(valor ?? "—").replace(/\\s+/g, " ").trim() || "—";
-    const linea = (etiqueta, valor) => {
-      const contenido = `${etiqueta}: ${texto(valor)}`;
-      const lineas = doc.splitTextToSize(contenido, ancho);
-      if (y + lineas.length * 5 > 280) { doc.addPage(); y = 18; }
-      doc.text(lineas, margen, y); y += lineas.length * 5;
-    };
-    const titulo = (valor) => {
-      if (y > 265) { doc.addPage(); y = 18; }
-      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(valor, margen, y); y += 7;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    };
-    doc.setFont("helvetica", "bold"); doc.setFontSize(15);
-    doc.text("APTITUD DE USO - CARDIODESFIBRILADOR", margen, y); y += 9;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    linea("Registro", "#" + registro.id);
-    linea("Fecha", formatearFecha(registro.fecha));
-    linea("Equipo", registro.descripcion);
-    linea("Marca / modelo", registro.marca_modelo);
-    linea("Número de serie", registro.numero_serie);
-    linea("Área", registro.area); linea("Servicio", registro.servicio);
-    linea("Técnico", registro.tecnico);
-    linea("Resultado general", registro.resultado_general);
-    titulo("1. RESUMEN TÉCNICO Y MANTENIMIENTO PREVENTIVO");
-    linea("Resultado del mantenimiento preventivo", estadoPreventivo);
-    linea("Vencimiento calculado", vencimientoPreventivo ? mostrarFecha(vencimientoPreventivo) : "Sin fecha disponible");
-    titulo("2. ÚLTIMO MANTENIMIENTO DE USUARIO");
-    linea("Fecha", formatearFecha(registro.mantenimiento_usuario_fecha));
-    linea("Limpieza", registro.mantenimiento_usuario_limpieza_ok ? "CONFORME" : "NO CONFORME");
-    linea("Integridad", registro.mantenimiento_usuario_integridad_ok ? "CONFORME" : "NO CONFORME");
-    linea("Verificación funcional", registro.mantenimiento_usuario_verificacion_funcional_ok ? "CONFORME" : "NO CONFORME");
-    linea("Capacitación", registro.mantenimiento_usuario_capacitacion_personal_ok ? "CONFORME" : "NO CONFORME");
-    if (registro.mantenimiento_usuario_observaciones) linea("Observaciones", registro.mantenimiento_usuario_observaciones);
-    titulo("3. PARÁMETROS ESENCIALES Y SEGURIDAD ELÉCTRICA");
-    linea("RIC37", ric37 ? `#${ric37.id} - ${ric37.resultado}` : "Sin RIC37");
-    for (const item of (registro.mediciones || []).filter(x => x.grupo !== "VERIFICACION_FUNCIONAL")) {
-      linea(item.parametro, `${texto(item.medicion)} ${texto(item.unidad)} | ${item.conforme === true ? "CONFORME" : "NO CONFORME"}`);
-      if (item.observaciones) linea("Observación", item.observaciones);
-    }
-    titulo("4. VERIFICACIONES FUNCIONALES");
-    for (const item of (registro.mediciones || []).filter(x => x.grupo === "VERIFICACION_FUNCIONAL")) {
-      linea(item.parametro, item.medicion);
-      if (item.observaciones) linea("Observación", item.observaciones);
-    }
-    const safeSerie = texto(registro.numero_serie).replace(/[^a-zA-Z0-9_-]/g, "_");
-    return { doc, nombre: `Aptitud_Cardio_${safeSerie}_${registro.id}.pdf` };
-  };
-
-  const descargarPDF = async () => {
-    try { const { doc, nombre } = await generarPDF(); doc.save(nombre); }
-    catch (error) { setErrorGuardado(error.message || "No se pudo generar el PDF."); }
   };
 
   const enviarDrive = async () => {
+    if (!evaluacionId || !todasLasEtapasCompletas) {
+      setErrorGuardado("La evaluación debe estar completa y guardada antes de enviarla a Drive.");
+      return;
+    }
     try {
       setEnviandoDrive(true);
-      const { doc, nombre } = await generarPDF();
-      const pdfBase64 = doc.output("datauristring").split(",")[1];
       const token = localStorage.getItem("personal_token") || "";
-      const respuesta = await fetch(`${API_URL.AuCardio}/${evaluacionId}/drive`, {
+      const respuesta = await fetch(API_URL.AuCardio + "/" + evaluacionId + "/drive", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ pdf_base64: pdfBase64, nombre_archivo: nombre })
+        headers: { Authorization: "Bearer " + token }
       });
       const data = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) throw new Error(data.error || "No se pudo enviar a Google Drive.");
       alert("Aptitud de Uso Cardio enviada correctamente a Google Drive.");
     } catch (error) {
       setErrorGuardado(error.message || "No se pudo enviar a Google Drive.");
-    } finally { setEnviandoDrive(false); }
+    } finally {
+      setEnviandoDrive(false);
+    }
   };
 
   const formatearFecha = (fecha) => {
