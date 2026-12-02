@@ -974,7 +974,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
             disabled={guardando || cargandoEvaluacion || !puedeContinuarParametros || !parametrosConformes || ric37?.resultado !== "CONFORME"}
             className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl p-3 font-semibold"
           >
-            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : evaluacionId ? "Etapa 3 guardada" : ric37?.resultado !== "CONFORME" ? "Complete RIC37 para guardar" : "Guardar etapa 3 (aptitud pendiente)"}
+            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : evaluacionId ? "Guardar evaluación" : ric37?.resultado !== "CONFORME" ? "Complete RIC37 para guardar" : "Guardar etapa 3 (aptitud pendiente)"}
           </button>
           {evaluacionId && (
             <button type="button" onClick={() => { limpiarContextoLocal(); setVista("equipos"); }} className="flex-1 bg-gray-600 hover:bg-gray-700 text-white rounded-xl p-3 font-semibold">
