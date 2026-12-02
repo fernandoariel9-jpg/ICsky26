@@ -626,7 +626,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
       : "CONFORME";
   const estadoEtapa2 = estadoMantenimientoUsuario;
   // La conformidad se registra, pero no bloquea la continuidad.
-  const puedeContinuarUsuario = !cargandoEstadisticas && !errorEstadisticas;
+  const puedeContinuarUsuario = !cargandoEstadisticas && !errorEstadisticas && estadoPreventivo !== "PENDIENTE";
   const puedeContinuarParametros = !cargandoMantenimientoUsuario && !errorMantenimientoUsuario && Boolean(ultimoMantenimientoUsuario);
   const estadosTodosParametros = [
     ...estadosPotencia.map((x) => x.conforme),
@@ -644,7 +644,8 @@ export default function AptitudUsoCardio({ setVista, personal }) {
     ["CONFORME", "NO CONFORME", "NO APLICA"].includes(item.estado) &&
     (item.estado !== "NO CONFORME" || String(item.observaciones || "").trim())
   );
-  const todasLasEtapasCompletas = Boolean(equipo?.id) && Boolean(ultimoMantenimientoUsuario) && parametrosCompletos && Boolean(ric37) && etapa4Completa;
+  const controlesUsuarioCompletos = Boolean(ultimoMantenimientoUsuario) && [ultimoMantenimientoUsuario.limpieza_ok, ultimoMantenimientoUsuario.integridad_ok, ultimoMantenimientoUsuario.verificacion_funcional_ok, ultimoMantenimientoUsuario.capacitacion_personal_ok].every((valor) => typeof valor === "boolean") && ([ultimoMantenimientoUsuario.limpieza_ok, ultimoMantenimientoUsuario.integridad_ok, ultimoMantenimientoUsuario.verificacion_funcional_ok, ultimoMantenimientoUsuario.capacitacion_personal_ok].every(Boolean) || String(ultimoMantenimientoUsuario.observaciones || "").trim());
+  const todasLasEtapasCompletas = Boolean(equipo?.id) && estadoPreventivo !== "PENDIENTE" && controlesUsuarioCompletos && parametrosCompletos && Boolean(ric37) && etapa4Completa;
 
   const actualizarMedicionPotencia = (referencia, valor) => {
     setMedicionesPotencia((actual) => ({ ...actual, [referencia]: valor }));
