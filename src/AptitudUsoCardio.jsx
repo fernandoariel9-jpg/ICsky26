@@ -564,7 +564,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
       <div className="mb-4 rounded-xl border-2 border-black bg-gray-100 p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-800">Resumen técnico del equipo</h3>
+            <h2 className="mb-2 text-xl font-bold text-gray-900">1. Resumen técnico del equipo</h2>
             <p className="text-[11px] text-slate-500">Indicadores del inventario y mantenimiento preventivo</p>
           </div>
           {cargandoEstadisticas && <span className="text-[11px] text-slate-500">Actualizando...</span>}
