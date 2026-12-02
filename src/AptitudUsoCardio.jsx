@@ -579,6 +579,8 @@ export default function AptitudUsoCardio({ setVista, personal }) {
             const diasDesdeAlta = fechaAltaDate ? Math.max(0, Math.floor((Date.now() - fechaAltaDate.getTime()) / 86400000)) : null;
             const ipa = estadisticasEquipo?.ipa;
             const tmf = estadisticasEquipo?.tmf?.dias;
+            const reproceso = estadisticasEquipo?.reproceso;
+            const casosReproceso = Array.isArray(reproceso?.casos) ? reproceso.casos : [];
             const fechaPreventivo = datos.ultimo_mant;
             const fechaPreventivoDate = fechaCalendario(fechaPreventivo);
             const periodo = Number(datos.periodo);
@@ -604,7 +606,41 @@ export default function AptitudUsoCardio({ setVista, personal }) {
                 <Celda titulo="IPA" valor={ipa?.valor != null ? `${Number(ipa.valor).toFixed(1)} / 100` : "Sin clasificar"} detalle={ipa ? (ipa.respaldo_aplicable === false ? "Respaldo no aplicable" : `${ipa.respaldos ?? 0} respaldo(s) activo(s)`) : "Sin datos de clasificación"} />
                 <Celda titulo="TMF" valor={tmf != null ? `${Number(tmf).toFixed(1)} días` : "Sin datos"} detalle={tmf == null ? "No hay datos suficientes de fallas" : "Tiempo medio entre fallas"} />
                 <Celda titulo="Último preventivo" valor={mostrarFecha(fechaPreventivo, "Sin datos")} detalle={periodo > 0 ? `Periodicidad: cada ${periodo} días` : "Periodicidad no definida"} estado={vencido == null ? null : { ok: !vencido, texto: vencido ? "MANTENIMIENTO VENCIDO" : "AL DÍA" }} />
+                <Celda
+                  titulo="Reproceso"
+                  valor={reproceso?.existe ? "SÍ" : "NO"}
+                  detalle={reproceso?.existe
+                    ? `${reproceso.cantidad} repetición(es) del mismo problema`
+                    : "Sin reincidencias registradas"}
+                />
+                <Celda
+                  titulo="Eventos adversos"
+                  valor="No disponible"
+                  detalle="El sistema todavía no cuenta con un registro de eventos adversos."
+                />
               </div>
+              {reproceso?.existe && casosReproceso.length > 0 && (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-amber-900">Motivos de las reincidencias</div>
+                  <ul className="space-y-2">
+                    {casosReproceso.map((caso) => (
+                      <li key={caso.ric01_id} className="border-b border-amber-200 pb-2 last:border-0 last:pb-0">
+                        <div className="text-xs font-semibold text-gray-800">
+                          {mostrarFecha(caso.fecha, "Fecha no disponible")} — RIC01 #{caso.ric01_id}
+                        </div>
+                        <div className="mt-1 text-xs text-gray-700">
+                          <span className="font-semibold">Motivo informado:</span> {caso.motivo || "No consignado"}
+                        </div>
+                        {caso.motivo_anterior && (
+                          <div className="mt-1 text-xs text-gray-500">
+                            <span className="font-semibold">Ingreso anterior:</span> {caso.motivo_anterior}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             );
           })()
         )}
