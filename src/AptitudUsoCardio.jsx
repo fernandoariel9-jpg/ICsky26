@@ -858,12 +858,6 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           {estadoEtapa3 !== "CONFORME" && " — Para conformar esta etapa deben estar conformes todos los parámetros esenciales y el RIC37."}
         </div>
 
-        {evaluacionId && (
-          <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 mt-4 text-sm">
-            Evaluación guardada correctamente. Número de registro: <strong>#{evaluacionId}</strong>.
-          </div>
-        )}
-
 
       </TarjetaEtapa>
 
@@ -969,6 +963,12 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           )}
         </div>
       </TarjetaEtapa>
+
+      {evaluacionId && (
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 mt-4 text-sm">
+          Evaluación guardada correctamente. Número de registro: <strong>#{evaluacionId}</strong>.
+        </div>
+      )}
     </ProtocoloLayout>
   );
 }
