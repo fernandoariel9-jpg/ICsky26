@@ -601,7 +601,8 @@ export default function AptitudUsoCardio({ setVista, personal }) {
               </div>
             );
             return (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <Celda titulo="Fecha de alta" valor={mostrarFecha(fechaAlta, "Sin datos")} detalle={diasDesdeAlta != null ? `Tiempo desde el alta: ${diasDesdeAlta} días` : "Antigüedad no disponible"} />
                 <Celda titulo="IPA" valor={ipa?.valor != null ? `${Number(ipa.valor).toFixed(1)} / 100` : "Sin clasificar"} detalle={ipa ? (ipa.respaldo_aplicable === false ? "Respaldo no aplicable" : `${ipa.respaldos ?? 0} respaldo(s) activo(s)`) : "Sin datos de clasificación"} />
                 <Celda titulo="TMF" valor={tmf != null ? `${Number(tmf).toFixed(1)} días` : "Sin datos"} detalle={tmf == null ? "No hay datos suficientes de fallas" : "Tiempo medio entre fallas"} />
@@ -641,6 +642,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
                   </ul>
                 </div>
               )}
+              </>
             );
           })()
         )}
