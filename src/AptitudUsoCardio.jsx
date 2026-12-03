@@ -426,39 +426,17 @@ export default function AptitudUsoCardio({ setVista, personal }) {
 
   const guardarEvaluacion = async () => {
     setErrorGuardado("");
-    if (!ultimoMantenimientoUsuario) {
-      setErrorGuardado("No se encontró un mantenimiento de usuario registrado para este equipo.");
-      return;
-    }
-    if (!ric37) {
-      setErrorGuardado("Debe finalizar el RIC37 antes de completar la evaluación. El resultado puede ser conforme o no conforme.");
-      return;
-    }
-    if (!etapa4Completa) {
-      setErrorGuardado("Complete las cuatro verificaciones funcionales y agregue observaciones en las que resulten no conformes.");
-      return;
-    }
-    const pendientes = [
-      ...estadosPotencia.filter((x) => x.conforme === null).map((x) => `${x.referencia} J`),
-      ...(estadoPotenciaMax === null ? ["Potencia máxima"] : []),
-      ...(estadoSincronismo === null ? ["Sincronismo"] : []),
-      ...(estadoOnda === null ? ["Forma de onda"] : []),
-      ...(estadoCarga === null ? ["Tiempo de carga"] : [])
-    ];
-    if (pendientes.length) {
-      setErrorGuardado(`Complete los siguientes parámetros: ${pendientes.join(", ")}.`);
-      return;
-    }
 
     const observacionesFaltantes = [
       ...estadosPotencia.filter((x) => x.conforme === false && !String(observacionesPotencia[x.referencia] || "").trim()).map((x) => `${x.referencia} J`),
       ...(estadoPotenciaMax === false && !observacionPotenciaMax.trim() ? ["Potencia máxima"] : []),
       ...(estadoSincronismo === false && !observacionSincronismo.trim() ? ["Sincronismo"] : []),
       ...(estadoOnda === false && !observacionOnda.trim() ? ["Forma de onda"] : []),
-      ...(estadoCarga === false && !observacionCarga.trim() ? ["Tiempo de carga"] : [])
+      ...(estadoCarga === false && !observacionCarga.trim() ? ["Tiempo de carga"] : []),
+      ...Object.entries(verificacionesFuncionales).filter(([, item]) => item.estado === "NO CONFORME" && !String(item.observaciones || "").trim()).map(([codigo]) => codigo)
     ];
     if (observacionesFaltantes.length) {
-      setErrorGuardado(`Agregue una observación para: ${observacionesFaltantes.join(", ")}.`);
+      setErrorGuardado(`Agregue una observación para los resultados no conformes: ${observacionesFaltantes.join(", ")}.`);
       return;
     }
 
@@ -471,9 +449,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           ric01Id = tarea.ric01_id || tarea.id || null;
         }
       }
-    } catch {
-      ric01Id = null;
-    }
+    } catch { ric01Id = null; }
 
     const payload = {
       evaluacion_id: evaluacionId || null,
@@ -489,12 +465,14 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         sincronismo_ms: sincronismo,
         observacion_sincronismo: observacionSincronismo,
         tipo_onda: tipoOnda,
-        onda_coincide: ondaCoincide === "si",
+        onda_coincide: ondaCoincide === "si" ? true : ondaCoincide === "no" ? false : null,
         observacion_onda: observacionOnda,
         tiempo_carga_s: tiempoCarga,
         observacion_carga: observacionCarga
       },
-      verificaciones_funcionales: Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({ codigo, estado: item.estado, observaciones: item.observaciones }))
+      verificaciones_funcionales: Object.entries(verificacionesFuncionales).map(([codigo, item]) => ({
+        codigo, estado: item.estado, observaciones: item.observaciones
+      }))
     };
 
     try {
@@ -502,16 +480,16 @@ export default function AptitudUsoCardio({ setVista, personal }) {
       const token = localStorage.getItem("personal_token") || "";
       const respuesta = await fetch(API_URL.AuCardio, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
       const data = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) throw new Error(data.error || "No se pudo guardar la evaluación.");
       setEvaluacionId(data.id);
-      setEvaluacionNueva(!evaluacionId);
+      setEvaluacionNueva(Boolean(data.parcial));
+      setErrorGuardado(data.parcial
+        ? `Evaluación parcial guardada correctamente. Registro #${data.id}. Podés continuarla más adelante.`
+        : `Evaluación completa guardada correctamente. Registro #${data.id}.`);
     } catch (error) {
       setErrorGuardado(error.message || "No se pudo guardar la evaluación.");
     } finally {
@@ -1014,10 +992,10 @@ export default function AptitudUsoCardio({ setVista, personal }) {
           <button
             type="button"
             onClick={guardarEvaluacion}
-            disabled={guardando || cargandoEvaluacion || !todasLasEtapasCompletas}
+            disabled={guardando || cargandoEvaluacion}
             className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl p-3 font-semibold"
           >
-            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : "Guardar evaluación completa"}
+            {guardando ? "Guardando..." : cargandoEvaluacion ? "Recuperando evaluación..." : "Guardar evaluación"}
           </button>
           {evaluacionId && (
             <button type="button" onClick={() => { limpiarContextoLocal(); setVista("equipos"); }} className="flex-1 bg-gray-600 hover:bg-gray-700 text-white rounded-xl p-3 font-semibold">
@@ -1027,17 +1005,19 @@ export default function AptitudUsoCardio({ setVista, personal }) {
         </div>
       </TarjetaEtapa>
 
-      {evaluacionId && todasLasEtapasCompletas && (
+      {evaluacionId && (
         <>
-          <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 mt-4 text-sm">
-            Evaluación completa y guardada. Número de registro: <strong>#{evaluacionId}</strong>.
+          <div className={`border rounded-xl p-3 mt-4 text-sm ${todasLasEtapasCompletas ? "bg-green-50 border-green-200 text-green-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
+            {todasLasEtapasCompletas ? "Evaluación completa y guardada." : "Evaluación parcial guardada. Podés continuarla más adelante."} Número de registro: <strong>#{evaluacionId}</strong>.
           </div>
+          {todasLasEtapasCompletas && <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <button type="button" onClick={abrirPDF} disabled={descargandoPDF} className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-wait text-white rounded-xl p-3 font-bold">{descargandoPDF ? "⏳ Descargando PDF..." : "📄 Ver / Descargar PDF"}</button>
             <button type="button" onClick={enviarDrive} disabled={enviandoDrive} className="bg-blue-700 hover:bg-blue-800 disabled:bg-gray-400 text-white rounded-xl p-3 font-bold">
               {enviandoDrive ? "☁️ Enviando a Google Drive..." : "☁️ Enviar a Google Drive"}
             </button>
           </div>
+          </>}
         </>
       )}
     </ProtocoloLayout>
