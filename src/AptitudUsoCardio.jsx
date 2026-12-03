@@ -90,6 +90,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
   });
   const [guardando, setGuardando] = useState(false);
   const [enviandoDrive, setEnviandoDrive] = useState(false);
+  const [descargandoPDF, setDescargandoPDF] = useState(false);
   const [evaluacionId, setEvaluacionId] = useState(null);
   const [evaluacionNueva, setEvaluacionNueva] = useState(false);
   const [cargandoEvaluacion, setCargandoEvaluacion] = useState(true);
@@ -309,7 +310,11 @@ export default function AptitudUsoCardio({ setVista, personal }) {
     }
     const token = localStorage.getItem("personal_token") || "";
     const url = API_URL.AuCardio + "/" + evaluacionId + "/pdf";
+    let ventanaPDF = null;
     try {
+      setDescargandoPDF(true);
+      // Abrir una pestaña durante el clic del usuario evita que el navegador bloquee el PDF al terminar la descarga.
+      ventanaPDF = window.open("about:blank", "_blank");
       const respuesta = await fetch(url, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
       if (!respuesta.ok) {
         const data = await respuesta.json().catch(() => ({}));
@@ -317,10 +322,17 @@ export default function AptitudUsoCardio({ setVista, personal }) {
       }
       const blob = await respuesta.blob();
       const archivoUrl = URL.createObjectURL(blob);
-      window.open(archivoUrl, "_blank", "noopener,noreferrer");
+      if (ventanaPDF && !ventanaPDF.closed) {
+        ventanaPDF.location.href = archivoUrl;
+      } else {
+        window.open(archivoUrl, "_blank", "noopener,noreferrer");
+      }
       setTimeout(() => URL.revokeObjectURL(archivoUrl), 60000);
     } catch (error) {
+      if (ventanaPDF && !ventanaPDF.closed) ventanaPDF.close();
       setErrorGuardado(error.message || "No se pudo abrir el PDF.");
+    } finally {
+      setDescargandoPDF(false);
     }
   };
 
@@ -1021,7 +1033,7 @@ export default function AptitudUsoCardio({ setVista, personal }) {
             Evaluación completa y guardada. Número de registro: <strong>#{evaluacionId}</strong>.
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            <button type="button" onClick={abrirPDF} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 font-bold">📄 Ver / Descargar PDF</button>
+            <button type="button" onClick={abrirPDF} disabled={descargandoPDF} className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-wait text-white rounded-xl p-3 font-bold">{descargandoPDF ? "⏳ Descargando PDF..." : "📄 Ver / Descargar PDF"}</button>
             <button type="button" onClick={enviarDrive} disabled={enviandoDrive} className="bg-blue-700 hover:bg-blue-800 disabled:bg-gray-400 text-white rounded-xl p-3 font-bold">
               {enviandoDrive ? "☁️ Enviando a Google Drive..." : "☁️ Enviar a Google Drive"}
             </button>
