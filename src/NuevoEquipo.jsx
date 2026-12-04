@@ -14,6 +14,7 @@ export default function NuevoEquipo({ setVista }) {
 
   const [estado, setEstado] = useState("Activo");
   const [periodo, setPeriodo] = useState("");
+  const [periodoApUso, setPeriodoApUso] = useState("");
   const [fechaAlta, setFechaAlta] = useState("");
 
   const [imagen, setImagen] = useState(null);
@@ -69,6 +70,11 @@ useEffect(() => {
         equipo.periodo === null || equipo.periodo === undefined
           ? ""
           : String(equipo.periodo)
+      );
+      setPeriodoApUso(
+        equipo.periodo_ap_uso === null || equipo.periodo_ap_uso === undefined
+          ? ""
+          : String(equipo.periodo_ap_uso)
       );
       setFechaAlta(
         equipo.fecha_alta
@@ -185,12 +191,21 @@ useEffect(() => {
   }
 
   const periodoNumerico = periodo === "" ? null : Number(periodo);
+  const periodoApUsoNumerico = periodoApUso === "" ? null : Number(periodoApUso);
 
   if (
     periodoNumerico !== null &&
     (!Number.isInteger(periodoNumerico) || periodoNumerico <= 0)
   ) {
     alert("El período debe ser una cantidad de días entera mayor que cero.");
+    return;
+  }
+
+  if (
+    periodoApUsoNumerico !== null &&
+    (!Number.isInteger(periodoApUsoNumerico) || periodoApUsoNumerico <= 0)
+  ) {
+    alert("El período de aptitud de uso debe ser una cantidad de días entera mayor que cero.");
     return;
   }
 
@@ -205,6 +220,7 @@ useEffect(() => {
       encargado,
       area,
       periodo: periodoNumerico,
+      periodo_ap_uso: periodoApUsoNumerico,
       ultimo_mant: equipoEditar?.ultimo_mant || null,
       fecha_alta: fechaAlta || null,
       fecha_baja: equipoEditar?.fecha_baja || null,
@@ -553,6 +569,27 @@ setVista("equipos");
           Cantidad de días entre mantenimientos preventivos. Puede modificarse o dejarse vacío si no corresponde.
         </p>
       </div>
+
+      {/* Período de aptitud de uso: se configura al editar cardiodesfibriladores */}
+      {modoEdicion && String(descripcion || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().includes("cardiodesfibrilador") && (
+        <div>
+          <label className="block font-semibold mb-1">
+            Período de aptitud de uso (días)
+          </label>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={periodoApUso}
+            onChange={(e) => setPeriodoApUso(e.target.value)}
+            placeholder="Ej.: 365"
+            className="w-full border rounded p-2"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Intervalo en días para repetir la evaluación de aptitud de uso. Puede dejarse vacío si todavía no está definido.
+          </p>
+        </div>
+      )}
 
       {/* Fecha de alta */}
 
