@@ -53,6 +53,67 @@ export default function EquiposPorServicio({ personal, buscarEquipo, onCerrar, s
     if (buscarEquipo && numeroSerie) buscarEquipo(numeroSerie);
   };
 
+  const exportarExcel = () => {
+    const columnas = [
+      ["Área", "area"],
+      ["Servicio", "servicio"],
+      ["Subservicio", "sub_servicio"],
+      ["ID", "id"],
+      ["Descripción", "descripcion"],
+      ["Marca / Modelo", "marca_modelo"],
+      ["Número de serie", "numero_serie"],
+      ["Estado", "estado"],
+      ["Fecha de alta", "fecha_alta"],
+      ["Último mantenimiento", "ultimo_mant"]
+    ];
+
+    const escaparXml = (valor) => String(valor ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+
+    const filas = equipos
+      .slice()
+      .sort((a, b) =>
+        String(a.servicio || "").localeCompare(String(b.servicio || ""), "es", { sensitivity: "base" }) ||
+        String(a.sub_servicio ?? a.subservicio ?? "").localeCompare(String(b.sub_servicio ?? b.subservicio ?? ""), "es", { sensitivity: "base" }) ||
+        String(a.descripcion || "").localeCompare(String(b.descripcion || ""), "es", { sensitivity: "base" })
+      );
+
+    const filaXml = (valores, encabezado = false) =>
+      `<Row>${valores.map((valor) =>
+        `<Cell><Data ss:Type="${typeof valor === "number" ? "Number" : "String"}">${escaparXml(valor)}</Data></Cell>`
+      ).join("")}</Row>`;
+
+    const contenido = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="Equipos por servicio">
+  <Table>
+   ${filaXml(columnas.map(([titulo]) => titulo))}
+   ${filas.map((equipo) => filaXml(columnas.map(([, campo]) =>
+      campo === "sub_servicio" ? (equipo.sub_servicio ?? equipo.subservicio ?? "") : equipo[campo]
+    ))).join("")}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+    const archivo = new Blob(["\\uFEFF", contenido], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `equipos_por_servicio_${new Date().toISOString().slice(0, 10)}.xls`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const abrirRIC44 = (equipo) => {
     if (!equipo?.numero_serie) return alert("El equipo no tiene número de serie.");
     localStorage.setItem("tareaActiva", JSON.stringify({
@@ -78,6 +139,18 @@ export default function EquiposPorServicio({ personal, buscarEquipo, onCerrar, s
         <div>
           <h2 className="text-xl font-bold text-gray-800">Equipos por servicio</h2>
           <p className="text-sm text-gray-500">Área: {personal?.area || "Sin área"} · {equipos.length} equipos · {Object.keys(agrupados).length} servicios</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {!cargando && !error && equipos.length > 0 && (
+            <button
+              type="button"
+              onClick={exportarExcel}
+              className="bg-green-700 hover:bg-green-800 text-white font-semibold px-3 py-2 rounded-xl text-sm"
+            >
+              ⬇ Exportar XLS
+            </button>
+          )}
+          {onCerrar && <button onClick={onCerrar} className="text-gray-500 hover:text-gray-800 font-bold">✕</button>}
         </div>
         {onCerrar && <button onClick={onCerrar} className="text-gray-500 hover:text-gray-800 font-bold">✕</button>}
       </div>
