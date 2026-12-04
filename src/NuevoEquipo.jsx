@@ -571,7 +571,7 @@ setVista("equipos");
       </div>
 
       {/* Período de aptitud de uso: se configura al editar cardiodesfibriladores */}
-      {modoEdicion && String(descripcion || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().includes("cardiodesfibrilador") && (
+      {modoEdicion && (
         <div>
           <label className="block font-semibold mb-1">
             Período de aptitud de uso (días)
