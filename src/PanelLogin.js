@@ -9,6 +9,7 @@ import { PieChart as PieChartIcon } from "lucide-react";
 import RegistroUsuario from "./RegistroUsuario";
 import RegistroPersonal from "./RegistroPersonal";
 import ResumenTiemposPorArea from "./ResumenTiemposPorArea";
+import ConsultaTareas from "./ConsultaTareas";
 import { API_URL } from "./config";
 
 // --- imports extra para gráficos ---
@@ -537,6 +538,17 @@ const handleAreaClick = (areaName) => {
     setDetallesArea(null);
   };
 
+  if (vista === "consulta-tareas") {
+    return (
+      <ConsultaTareas
+        tareas={tareas}
+        loading={loading}
+        onActualizar={fetchTareas}
+        onVolver={() => setVista("panel")}
+      />
+    );
+  }
+
   return (
     <div className="p-4 max-w-3xl mx-auto">
       <img src="/logosmall_old.png" alt="Logo" className="mx-auto mb-4 w-24 h-auto" />
@@ -561,6 +573,13 @@ const handleAreaClick = (areaName) => {
   className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm"
 >
   👷 Editar Personal
+</button>
+
+    <button
+  onClick={() => setVista("consulta-tareas")}
+  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm"
+>
+  📚 Consultar y exportar tareas
 </button>
 
     <button
