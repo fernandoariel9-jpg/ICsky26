@@ -80,7 +80,7 @@ function PanelLogin({ onLogin }) {
 }
 
 // ---------- Panel principal ----------
-function Supervision({ setVista }) {
+function Supervision({ setVista, vista }) {
   const [tareas, setTareas] = useState([]);
   const [modalImagen, setModalImagen] = useState(null);
   const [tab, setTab] = useState("pendientes");
@@ -1533,5 +1533,5 @@ export default function Panel() {
       </div>
     );
 
-  return <Supervision setVista={setVista} />;
+  return <Supervision setVista={setVista} vista={vista} />;
 }
