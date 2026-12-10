@@ -15,7 +15,16 @@ const estadoDe = (t) => {
   if (txt(t.solucion) || t.fecha_comp) return "En proceso";
   return "Pendiente";
 };
-const opciones = (arr) => [...new Set(arr.map(txt).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}));
+// Deduplica también diferencias de mayúsculas, acentos y espacios sobrantes.
+// Conserva una etiqueta legible para mostrar en cada selector.
+const opciones = (arr) => {
+  const unicas = new Map();
+  arr.map(txt).filter(Boolean).forEach((valor) => {
+    const clave = norm(valor);
+    if (clave && !unicas.has(clave)) unicas.set(clave, valor);
+  });
+  return [...unicas.values()].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}));
+};
 
 export default function ConsultaTareas({ tareas = [], loading = false, onActualizar, onVolver }) {
   const [f, setF] = useState({area:"",servicio:"",tecnico:"",solicitante:"",estado:"",tipo:"",desde:"",hasta:"",serie:"",texto:""});
