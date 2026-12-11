@@ -20,7 +20,7 @@ import {
   MdMedicalServices
 } from "react-icons/md";
 import { GiElectric } from "react-icons/gi";
-import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, LabelList } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, LabelList, PieChart, Pie, Cell, Legend } from "recharts";
 
 const iconosEquipos = {
   RESONADOR: FaBrain,
@@ -97,6 +97,7 @@ export default function MonitorIndicadores() {
     enProceso: 0,
     finalizadas: 0
   });
+  const [tareasMonitor, setTareasMonitor] = useState([]);
   const [error, setError] = useState("");
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
   const [modulos, setModulos] = useState({ estado_equipos: true, tareas_mantenimiento: true, envejecimiento_parque: true });
@@ -207,6 +208,7 @@ export default function MonitorIndicadores() {
 
         const tareas = Array.isArray(dataTareas) ? dataTareas : [];
 
+        setTareasMonitor(tareas);
         setResumen(dataEquipos);
         setIndicadoresPreventivos(dataIndicadores);
         setEdadEquipos(Array.isArray(dataEdadEquipos?.grupos) ? dataEdadEquipos.grupos : []);
@@ -289,6 +291,36 @@ export default function MonitorIndicadores() {
   }, [resumen]);
 
   const filasEquipos = Math.max(1, Math.ceil(equiposLaterales.length / 2));
+
+  const COLORES_AREAS = {
+    "Area 1": "#EEF207",
+    "Area 2": "#EF4444",
+    "Area 3": "#10B981",
+    "Area 4": "#3B82F6",
+    "Area 5": "#D25CF6",
+    "Area 6": "#f88408ff",
+    "Sin área": "#6B7280"
+  };
+
+  const agruparTareasPorArea = (lista) => {
+    const conteo = {};
+    lista.forEach((t) => {
+      const area = t.reasignado_a || t.area || "Sin área";
+      conteo[area] = (conteo[area] || 0) + 1;
+    });
+    return Object.entries(conteo)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+  };
+
+  const tareasPendientesPorArea = useMemo(
+    () => agruparTareasPorArea(tareasMonitor.filter((t) => !t.fin && !t.solucion)),
+    [tareasMonitor]
+  );
+  const tareasProcesoPorArea = useMemo(
+    () => agruparTareasPorArea(tareasMonitor.filter((t) => t.solucion && !t.fin)),
+    [tareasMonitor]
+  );
 
   const edadEquiposConPorcentaje = useMemo(() => {
     const total = edadEquipos.reduce(
@@ -413,8 +445,8 @@ export default function MonitorIndicadores() {
           </div>
         </aside>
 
-        <main className="min-w-0 min-h-0 p-2 2xl:p-3 overflow-hidden">
-          <div className="h-full w-full overflow-hidden">
+        <main className="min-w-0 min-h-0 p-2 2xl:p-3 overflow-y-auto overflow-x-hidden">
+          <div className="min-h-full w-full">
             <div style={{ display: modulos.tareas_mantenimiento ? "block" : "none" }}><div className="mb-1.5">
               <h2 className="text-sm 2xl:text-base font-black leading-tight">
                 Indicadores de tareas de mantenimiento
@@ -553,6 +585,70 @@ export default function MonitorIndicadores() {
                 )}
               </div>
             </div>
+
+            <section
+              style={{ display: modulos.tareas_mantenimiento ? "block" : "none" }}
+              className="mt-3 2xl:mt-4"
+            >
+              <h2 className="text-sm 2xl:text-base font-black leading-tight mb-2">
+                Distribución de tareas por área
+              </h2>
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 2xl:gap-3">
+                {[
+                  { titulo: "Tareas pendientes por área", datos: tareasPendientesPorArea },
+                  { titulo: "Tareas en proceso por área", datos: tareasProcesoPorArea }
+                ].map((grafico) => (
+                  <div key={grafico.titulo} className="h-[250px] 2xl:h-[280px] rounded-lg border border-white/10 bg-slate-900/70 p-2">
+                    <h3 className="text-[10px] 2xl:text-xs font-bold text-white/85 mb-1">
+                      {grafico.titulo}
+                    </h3>
+                    {grafico.datos.length === 0 ? (
+                      <div className="h-[210px] flex items-center justify-center text-[10px] text-white/40">
+                        Sin tareas para mostrar
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="90%">
+                        <PieChart>
+                          <Pie
+                            data={grafico.datos}
+                            dataKey="value"
+                            nameKey="name"
+                            cx="50%"
+                            cy="48%"
+                            innerRadius={48}
+                            outerRadius={82}
+                            paddingAngle={2}
+                            labelLine={false}
+                            label={({ value }) => (
+                              <text fill="#fff" fontSize={10} fontWeight={700}>{value}</text>
+                            )}
+                          >
+                            {grafico.datos.map((entry) => (
+                              <Cell key={entry.name} fill={COLORES_AREAS[entry.name] || "#6B7280"} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) => [`${value} tareas`, "Cantidad"]}
+                            contentStyle={{
+                              background: "rgba(15,23,42,0.97)",
+                              border: "1px solid rgba(255,255,255,0.15)",
+                              borderRadius: 8,
+                              color: "#fff",
+                              fontSize: 11
+                            }}
+                          />
+                          <Legend
+                            verticalAlign="bottom"
+                            height={28}
+                            wrapperStyle={{ color: "rgba(255,255,255,0.8)", fontSize: 9 }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         </main>
       </div>
