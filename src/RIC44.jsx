@@ -24,6 +24,7 @@ export default function RIC44({ setVista, personal }) {
   const [imagen, setImagen] = useState("");
   const [estadisticasExtra, setEstadisticasExtra] = useState({ dias_fuera_servicio: 0, equipos_similares: 0 });
   const [ric44Id, setRic44Id] = useState(null);
+  const [enviandoDrive, setEnviandoDrive] = useState(false);
   const inputFoto = useRef(null);
 
   useEffect(() => { cargarDatos(); }, [personal]);
@@ -123,14 +124,37 @@ export default function RIC44({ setVista, personal }) {
       localStorage.setItem("ric44Id", String(idGuardado));
       localStorage.setItem("equipoActualizado", equipo.numero_serie);
       localStorage.removeItem("tareaActiva");
-      alert("RIC44 guardado. El equipo fue marcado como Obsoleto.");
-      setVista("equipos");
+      alert("RIC44 guardado. El equipo fue marcado como Obsoleto. Ya puede generar el PDF o enviarlo a Drive.");
     } catch (err) {
       console.error("ERROR GUARDANDO RIC44:", err);
       setError(err.message || "No se pudo guardar el RIC44.");
       alert(err.message || "No se pudo guardar el RIC44.");
     } finally {
       setGuardando(false);
+    }
+  };
+
+
+  const abrirPDF = () => {
+    if (!ric44Id) return alert("Primero debe guardar el RIC44.");
+    window.open(\`${API_URL.Ric44}/\${ric44Id}/pdf\`, "_blank");
+  };
+
+  const enviarDrive = async () => {
+    if (!ric44Id) return alert("Primero debe guardar el RIC44.");
+    try {
+      setEnviandoDrive(true);
+      const respuesta = await fetch(\`${API_URL.Ric44}/\${ric44Id}/drive\`, { method: "POST" });
+      const body = await respuesta.json();
+      if (!respuesta.ok) throw new Error(body.error || "Error enviando RIC44 a Drive");
+      alert("RIC44 enviado correctamente a Google Drive.");
+      if (body.archivo?.webViewLink) window.open(body.archivo.webViewLink, "_blank");
+    } catch (err) {
+      console.error("Error enviando RIC44 a Drive:", err);
+      setError(err.message || "No se pudo enviar RIC44 a Drive.");
+      alert(err.message || "No se pudo enviar RIC44 a Drive.");
+    } finally {
+      setEnviandoDrive(false);
     }
   };
 
@@ -210,6 +234,12 @@ export default function RIC44({ setVista, personal }) {
 
         {error && <div className="bg-red-100 text-red-700 p-3 rounded-xl text-sm">⚠️ {error}</div>}
         <button onClick={guardar} disabled={guardando || !!ric44Id} className="w-full bg-green-600 disabled:bg-gray-400 text-white font-bold py-3 rounded-xl shadow">{guardando ? "Guardando RIC44..." : ric44Id ? "✅ RIC44 guardado" : "💾 Guardar RIC44"}</button>
+        {ric44Id && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onClick={abrirPDF} className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl">📄 Ver / Descargar PDF</button>
+            <button type="button" onClick={enviarDrive} disabled={enviandoDrive} className="w-full bg-green-700 hover:bg-green-800 disabled:bg-gray-400 text-white font-semibold py-3 rounded-xl">{enviandoDrive ? "☁️ Enviando a Google Drive..." : "☁️ Enviar a Google Drive"}</button>
+          </div>
+        )}
         <button onClick={() => setVista("equipos")} className="w-full bg-gray-500 text-white font-semibold py-2.5 rounded-xl text-sm">← Volver a equipos</button>
       </div>
     </div>
