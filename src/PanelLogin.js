@@ -10,6 +10,7 @@ import RegistroUsuario from "./RegistroUsuario";
 import RegistroPersonal from "./RegistroPersonal";
 import ResumenTiemposPorArea from "./ResumenTiemposPorArea";
 import ConsultaTareas from "./ConsultaTareas";
+import ConsultaEquipos from "./ConsultaEquipos";
 import { API_URL } from "./config";
 
 // --- imports extra para gráficos ---
@@ -549,6 +550,10 @@ const handleAreaClick = (areaName) => {
     );
   }
 
+  if (vista === "consulta-equipos") {
+    return <ConsultaEquipos onVolver={() => setVista("panel")} />;
+  }
+
   return (
     <div className="p-4 max-w-3xl mx-auto">
       <img src="/logosmall_old.png" alt="Logo" className="mx-auto mb-4 w-24 h-auto" />
@@ -580,6 +585,13 @@ const handleAreaClick = (areaName) => {
   className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm"
 >
   📚 Consultar y exportar tareas
+</button>
+
+    <button
+  onClick={() => setVista("consulta-equipos")}
+  className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm"
+>
+  🏥 Consultar y exportar equipos
 </button>
 
     <button
