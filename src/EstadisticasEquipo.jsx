@@ -1,5 +1,5 @@
 import { fechaCalendario, mostrarFecha } from "./utils/fechas";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -96,7 +96,7 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
 
   const fechaAltaDisponibilidad = equipo.equipo?.fecha_alta ?? equipo.fecha_alta ?? null;
   const historialEstados = equipo.historial_estados || [];
-  const disponibilidadPeriodos = useMemo(() => {
+  const disponibilidadPeriodos = (() => {
     const ahora = new Date();
     const inicioAnio = new Date(ahora.getFullYear(), 0, 1);
     const finAnio = new Date(ahora.getFullYear() + 1, 0, 1);
@@ -111,7 +111,7 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
       { clave: "anio", titulo: \`Año calendario \${ahora.getFullYear()}\`, rango: \`01/01/\${ahora.getFullYear()} al 31/12/\${ahora.getFullYear()} · acumulado al día de hoy\`, datos: calcular(inicioAnio, finAnio) },
       { clave: "mes", titulo: "Mes calendario actual", rango: \`01/\${String(ahora.getMonth()+1).padStart(2,"0")}/\${ahora.getFullYear()} al último día del mes · acumulado al día de hoy\`, datos: calcular(inicioMes, finMes) }
     ];
-  }, [historialEstados, fechaAltaDisponibilidad, equipo.equipo?.estado, equipo.estado]);
+  })();
 
   const equiposSimilares = Number(
     equipo.equipos_similares ?? equipo.equiposSimilares
