@@ -347,10 +347,10 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
                     </div>
                     <div className="h-44 w-full">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 8, left: 2, bottom: 5 }}>
+                        <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis type="number" tick={{ fontSize: 10 }} />
-                          <YAxis type="category" dataKey="periodo" width={105} tick={{ fontSize: 10 }} />
+                          <XAxis dataKey="periodo" tick={{ fontSize: 10 }} />
+                          <YAxis allowDecimals tick={{ fontSize: 10 }} />
                           <Tooltip formatter={(value) => [formato(value), "Duración"]} />
                           <Legend wrapperStyle={{ fontSize: 10 }} />
                           <Bar dataKey="activo" name="Activo" stackId="operativo" fill="#16a34a" />
