@@ -107,9 +107,9 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
       historialEstados, fechaAltaDisponibilidad, inicio, fin, estadoActual
     );
     return [
-      { clave: "historico", titulo: "Histórico total", rango: fechaAltaDisponibilidad ? \`Desde \${mostrarFecha(fechaAltaDisponibilidad)} hasta hoy\` : "Desde el alta del equipo", datos: calcular(fechaInstante(fechaAltaDisponibilidad) || inicioAnio, ahora) },
-      { clave: "anio", titulo: \`Año calendario \${ahora.getFullYear()}\`, rango: \`01/01/\${ahora.getFullYear()} al 31/12/\${ahora.getFullYear()} · acumulado al día de hoy\`, datos: calcular(inicioAnio, finAnio) },
-      { clave: "mes", titulo: "Mes calendario actual", rango: \`01/\${String(ahora.getMonth()+1).padStart(2,"0")}/\${ahora.getFullYear()} al último día del mes · acumulado al día de hoy\`, datos: calcular(inicioMes, finMes) }
+      { clave: "historico", titulo: "Histórico total", rango: fechaAltaDisponibilidad ? `Desde ${mostrarFecha(fechaAltaDisponibilidad)} hasta hoy` : "Desde el alta del equipo", datos: calcular(fechaInstante(fechaAltaDisponibilidad) || inicioAnio, ahora) },
+      { clave: "anio", titulo: `Año calendario ${ahora.getFullYear()}`, rango: `01/01/${ahora.getFullYear()} al 31/12/${ahora.getFullYear()} · acumulado al día de hoy`, datos: calcular(inicioAnio, finAnio) },
+      { clave: "mes", titulo: "Mes calendario actual", rango: `01/${String(ahora.getMonth()+1).padStart(2,"0")}/${ahora.getFullYear()} al último día del mes · acumulado al día de hoy`, datos: calcular(inicioMes, finMes) }
     ];
   })();
 
@@ -336,7 +336,7 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
                   { periodo: "Tiempo activo", activo: d.activo, activo_restringido: d.activo_restringido, fuera_de_servicio: 0 },
                   { periodo: "Fuera de servicio", activo: 0, activo_restringido: 0, fuera_de_servicio: d.fuera_de_servicio }
                 ];
-                const formato = (v) => \`\${Number(v || 0).toFixed(1)} días\`;
+                const formato = (v) => `${Number(v || 0).toFixed(1)} días`;
                 return (
                   <section key={periodo.clave} className="border border-gray-200 rounded-xl p-3 min-w-0">
                     <h3 className="font-bold text-gray-900">{periodo.titulo}</h3>
