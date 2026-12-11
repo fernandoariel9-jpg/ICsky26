@@ -45,12 +45,44 @@ export default function RIC44({ setVista, personal }) {
       }
 
       datosEquipo = datosEquipo || tarea;
-      setEquipo({
+      const equipoActual = {
         ...datosEquipo,
         ric01_id: tarea.ric01_id || tarea.id || datosEquipo.ric01_id || datosEquipo.mantenimiento_id || null
-      });
-      setImagen(datosEquipo.imagen || "");
-      await cargarEstadisticasExtra(datosEquipo);
+      };
+      setEquipo(equipoActual);
+      await cargarEstadisticasExtra(equipoActual);
+
+      // Al volver a abrir el formulario, recuperar el último RIC44 guardado
+      // para este número de serie y completar todos los campos.
+      if (equipoActual.numero_serie) {
+        const resRIC44 = await fetch(`${API_URL.Ric44}/por-equipo/${encodeURIComponent(equipoActual.numero_serie)}`);
+        if (resRIC44.ok) {
+          const dataRIC44 = await resRIC44.json();
+          const guardado = dataRIC44.ric44 || {};
+          setRic44Id(guardado.id || null);
+          setCriterio(guardado.criterio || "");
+          setAmpliarSeleccion(guardado.ampliar_seleccion || "");
+          setDisposicionFinal(guardado.disposicion_final || "");
+          setObservaciones(guardado.observaciones || "");
+          setImagen(guardado.imagen || equipoActual.imagen || "");
+          setEstadisticasExtra({
+            dias_fuera_servicio: Number(guardado.dias_fuera_servicio) || 0,
+            equipos_similares: Number(guardado.equipos_similares) || 0
+          });
+          localStorage.setItem("ric44Id", String(guardado.id));
+        } else if (resRIC44.status === 404) {
+          setRic44Id(null);
+          setCriterio("");
+          setAmpliarSeleccion("");
+          setDisposicionFinal("");
+          setObservaciones("");
+          setImagen(equipoActual.imagen || "");
+          localStorage.removeItem("ric44Id");
+        } else {
+          const errorRIC44 = await resRIC44.json().catch(() => ({}));
+          throw new Error(errorRIC44.error || "No se pudo recuperar el RIC44 guardado.");
+        }
+      }
     } catch (err) {
       console.error("Error cargando RIC44:", err);
       setError(err.message || "No se pudieron cargar los datos del equipo.");
