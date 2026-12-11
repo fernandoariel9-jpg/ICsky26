@@ -314,7 +314,6 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
           </div>
         )}
       </div>
-    </div>
 
       {mostrarDisponibilidad && (
         <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-3 sm:p-5" onClick={() => setMostrarDisponibilidad(false)}>
@@ -370,5 +369,6 @@ export default function EstadisticasEquipo({ equipo, className = "" }) {
           </div>
         </div>
       )}
+    </div>
   );
 }
