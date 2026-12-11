@@ -137,14 +137,14 @@ export default function RIC44({ setVista, personal }) {
 
   const abrirPDF = () => {
     if (!ric44Id) return alert("Primero debe guardar el RIC44.");
-    window.open(\`${API_URL.Ric44}/\${ric44Id}/pdf\`, "_blank");
+    window.open(`${API_URL.Ric44}/${ric44Id}/pdf`, "_blank");
   };
 
   const enviarDrive = async () => {
     if (!ric44Id) return alert("Primero debe guardar el RIC44.");
     try {
       setEnviandoDrive(true);
-      const respuesta = await fetch(\`${API_URL.Ric44}/\${ric44Id}/drive\`, { method: "POST" });
+      const respuesta = await fetch(`${API_URL.Ric44}/${ric44Id}/drive`, { method: "POST" });
       const body = await respuesta.json();
       if (!respuesta.ok) throw new Error(body.error || "Error enviando RIC44 a Drive");
       alert("RIC44 enviado correctamente a Google Drive.");
