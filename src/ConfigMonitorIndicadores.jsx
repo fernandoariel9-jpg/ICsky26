@@ -21,7 +21,7 @@ export default function ConfigMonitorIndicadores() {
     try {
       const res = await fetch(`${API_URL.Base}/api/monitor-indicadores/config`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("sky26_supervision_token") || ""}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("sky26_supervision_token") || ""}` },
         body: JSON.stringify({ configuracion: config })
       });
       const data = await res.json().catch(() => ({}));
