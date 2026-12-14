@@ -619,8 +619,21 @@ export default function MonitorIndicadores() {
                             outerRadius={82}
                             paddingAngle={2}
                             labelLine={false}
-                            label={({ value }) => (
-                              <text fill="#fff" fontSize={10} fontWeight={700}>{value}</text>
+                            label={({ x, y, value }) => (
+                              <text
+                                x={x}
+                                y={y}
+                                fill="#fff"
+                                fontSize={12}
+                                fontWeight={800}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                stroke="rgba(15,23,42,0.65)"
+                                strokeWidth={2}
+                                paintOrder="stroke"
+                              >
+                                {value}
+                              </text>
                             )}
                           >
                             {grafico.datos.map((entry) => (
