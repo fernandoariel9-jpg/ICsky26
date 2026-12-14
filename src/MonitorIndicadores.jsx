@@ -170,7 +170,7 @@ export default function MonitorIndicadores() {
 
     const cargar = async () => {
       // El monitor se abre desde el panel de supervisión y utiliza su sesión vigente.
-      const token = sessionStorage.getItem("sky26_supervision_token");
+      const token = localStorage.getItem("sky26_supervision_token");
       if (!token) {
         if (activo) setError("La sesión de supervisión no está disponible. Volvé a ingresar al panel.");
         return;
