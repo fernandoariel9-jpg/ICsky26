@@ -43,7 +43,7 @@ function PanelLogin({ onLogin }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Acceso denegado");
-      sessionStorage.setItem("sky26_supervision_token", data.token);
+      localStorage.setItem("sky26_supervision_token", data.token);
       setPassword("");
       onLogin(true);
       toast.success("Acceso concedido ✅");
@@ -1510,14 +1510,14 @@ export default function Panel() {
   const [verificando, setVerificando] = useState(true);
   const [vista, setVista] = useState("panel");
   useEffect(() => {
-    const token = sessionStorage.getItem("sky26_supervision_token");
+    const token = localStorage.getItem("sky26_supervision_token");
     if (!token) { setVerificando(false); return; }
     fetch(`${API_URL.Base}/api/monitor-indicadores/sesion`, {
       headers: { Authorization: `Bearer ${token}` }
     }).then(r => {
       if (!r.ok) throw new Error("vencido");
       setLoggedIn(true);
-    }).catch(() => sessionStorage.removeItem("sky26_supervision_token"))
+    }).catch(() => localStorage.removeItem("sky26_supervision_token"))
       .finally(() => setVerificando(false));
   }, []);
   const ingresar = (autorizado) => setLoggedIn(Boolean(autorizado));
