@@ -616,8 +616,8 @@ export default function MonitorIndicadores() {
                             nameKey="name"
                             cx="50%"
                             cy="48%"
-                            innerRadius={48}
-                            outerRadius={82}
+                            innerRadius={58}
+                            outerRadius={100}
                             paddingAngle={2}
                             labelLine={false}
                             label={({ x, y, value }) => (
