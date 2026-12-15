@@ -599,7 +599,7 @@ export default function MonitorIndicadores() {
                   { titulo: "Tareas pendientes por área", datos: tareasPendientesPorArea },
                   { titulo: "Tareas en proceso por área", datos: tareasProcesoPorArea }
                 ].map((grafico) => (
-                  <div key={grafico.titulo} className="h-[250px] 2xl:h-[280px] rounded-lg border border-white/10 bg-slate-900/70 p-2">
+                  <div key={grafico.titulo} className="h-[300px] 2xl:h-[330px] rounded-lg border border-white/10 bg-slate-900/70 p-2">
                     <h3 className="text-[10px] 2xl:text-xs font-bold text-white/85 mb-1">
                       {grafico.titulo}
                     </h3>
