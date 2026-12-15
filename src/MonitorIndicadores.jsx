@@ -76,9 +76,9 @@ function TarjetaEquipo({ nombre, estado, Icono, detalle }) {
 
   return (
     <div className={`h-full min-h-0 rounded-lg border px-2 py-1.5 flex flex-col items-center justify-center text-center ${color}`}>
-      <Icono className={`text-xl 2xl:text-2xl mb-1 shrink-0 ${!activo && !restringido ? "animate-pulse" : ""}`} />
-      <p className="text-[8px] 2xl:text-[9px] font-bold leading-[1.05] text-white/90 line-clamp-2">{nombre}</p>
-      {detalle && <p className="text-[7px] 2xl:text-[8px] text-white/40 leading-none mt-0.5 line-clamp-1">{detalle}</p>}
+      <Icono className={`text-2xl 2xl:text-3xl mb-1 shrink-0 ${!activo && !restringido ? "animate-pulse" : ""}`} />
+      <p className="text-[9px] 2xl:text-[10px] font-bold leading-[1.05] text-white/90 line-clamp-2">{nombre}</p>
+      {detalle && <p className="text-[8px] 2xl:text-[9px] text-white/45 leading-none mt-0.5 line-clamp-1">{detalle}</p>}
     </div>
   );
 }
