@@ -620,22 +620,28 @@ export default function MonitorIndicadores() {
                             outerRadius={100}
                             paddingAngle={2}
                             labelLine={false}
-                            label={({ x, y, value }) => (
-                              <text
-                                x={x}
-                                y={y}
-                                fill="#fff"
-                                fontSize={12}
-                                fontWeight={800}
-                                textAnchor="middle"
-                                dominantBaseline="central"
-                                stroke="rgba(15,23,42,0.65)"
-                                strokeWidth={2}
-                                paintOrder="stroke"
-                              >
-                                {value}
-                              </text>
-                            )}
+                            label={({ cx, cy, midAngle, innerRadius, outerRadius, value }) => {
+                              const RADIAN = Math.PI / 180;
+                              const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
+                              const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                              const y = cy + radius * Math.sin(-midAngle * RADIAN);
+                              return (
+                                <text
+                                  x={x}
+                                  y={y}
+                                  fill="#fff"
+                                  fontSize={13}
+                                  fontWeight={800}
+                                  textAnchor="middle"
+                                  dominantBaseline="central"
+                                  stroke="rgba(15,23,42,0.75)"
+                                  strokeWidth={2}
+                                  paintOrder="stroke"
+                                >
+                                  {value}
+                                </text>
+                              );
+                            }}
                           >
                             {grafico.datos.map((entry) => (
                               <Cell key={entry.name} fill={COLORES_AREAS[entry.name] || "#6B7280"} />
