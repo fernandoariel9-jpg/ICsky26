@@ -212,8 +212,16 @@ export default function FormularioUsuario({ usuario, onLogout }) {
   };
 
   useEffect(() => {
-    const tareaId = new URLSearchParams(window.location.search).get("confirmarTarea");
-    if (tareaId) setRechazoTareaId(Number(tareaId));
+    const params = new URLSearchParams(window.location.search);
+    const tareaId = Number(params.get("confirmarTarea"));
+    const respuestaPush = params.get("respuesta");
+    if (!Number.isInteger(tareaId) || tareaId <= 0) return;
+    if (respuestaPush === "si") responderConfirmacion(tareaId, "si");
+    else setRechazoTareaId(tareaId);
+    params.delete("confirmarTarea");
+    params.delete("respuesta");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
   }, []);
 
   const handleImagenChange = (e) => {
@@ -489,7 +497,7 @@ export default function FormularioUsuario({ usuario, onLogout }) {
 
       <p className="flex space-x-2 mb-4 justify-center">
         <button onClick={fetchTareas} className="bg-blue-400 text-white px-3 py-1 rounded-xl text-sm">🔄 Actualizar lista</button>
-        <button type="button" onClick={activarNotificacionesUsuario} className="bg-amber-500 text-white px-3 py-1 rounded-xl text-sm">🔔 Activar notificaciones</button>
+        <button type="button" onClick={activarNotificacionesUsuario} className="bg-amber-500 text-white px-3 py-1 rounded-xl text-sm">{pushActivo ? "🔔 Notificaciones activas" : "🔔 Activar notificaciones"}</button>
         <button onClick={onLogout} className="bg-red-500 text-white px-3 py-1 rounded-xl text-sm">Cerrar sesión</button>
       </p>
 
