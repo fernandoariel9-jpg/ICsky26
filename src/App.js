@@ -47,6 +47,7 @@ function Main() {
   const iniciarUsuario = (datos) => {
     sessionStorage.removeItem("sky26_sesion_personal");
     sessionStorage.setItem("sky26_sesion_usuario", JSON.stringify(datos));
+    if (datos?.token) localStorage.setItem("usuario_token", datos.token);
     setPersonal(null);
     setUsuario(datos);
   };
@@ -93,6 +94,7 @@ function Main() {
     sessionStorage.removeItem("sky26_sesion_usuario");
     sessionStorage.removeItem("sky26_sesion_personal");
     sessionStorage.removeItem("sky26_vista_personal");
+    localStorage.removeItem("usuario_token");
     localStorage.removeItem("personal_token");
     setUsuario(null);
     setPersonal(null);
