@@ -289,9 +289,10 @@ export default function FormularioUsuario({ usuario, onLogout }) {
       if (!navigator.onLine) throw new Error("offline");
 
       const endpoint = mailUsuario ? API_TAREAS_USUARIO : API_TAREAS;
+      const token = usuario?.token || localStorage.getItem("usuario_token");
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: \`Bearer \${token}\` } : {}) },
         body: JSON.stringify(bodyToSend),
       });
 
@@ -338,9 +339,10 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     for (const tarea of pendientes) {
       try {
         const endpoint = tarea.usuario_mail || tarea.solicitado_por ? API_TAREAS_USUARIO : API_TAREAS;
+        const token = usuario?.token || localStorage.getItem("usuario_token");
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: \`Bearer \${token}\` } : {}) },
           body: JSON.stringify(tarea),
         });
         if (!res.ok) throw new Error("Error HTTP " + res.status);
