@@ -10,7 +10,16 @@ self.addEventListener("push", (event) => {
     actions: Array.isArray(data.actions) ? data.actions : [],
     requireInteraction: true,
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    try {
+      await self.registration.showNotification(title, options);
+    } catch (error) {
+      // Algunos navegadores no implementan acciones en notificaciones.
+      const fallback = { ...options };
+      delete fallback.actions;
+      await self.registration.showNotification(title, fallback);
+    }
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {
