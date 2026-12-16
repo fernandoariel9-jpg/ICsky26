@@ -28,25 +28,24 @@ export default function FormularioUsuario({ usuario, onLogout }) {
   const [pushActivo, setPushActivo] = useState(false);
 
   useEffect(() => {
+    if (usuario?.token) localStorage.setItem("usuario_token", usuario.token);
     fetchTareas();
     window.addEventListener("online", enviarTareasPendientes);
     return () => window.removeEventListener("online", enviarTareasPendientes);
-  }, []);
+  }, [usuario?.token]);
 
   const fetchTareas = async () => {
     setLoading(true);
     try {
       if (!usuario) return;
 
-      const mailUsuario = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
-      const nombreUsuario = typeof usuario === "object" ? String(usuario?.nombre || "").trim() : String(usuario || "").trim();
-
-      const url = mailUsuario
-        ? `${API_TAREAS_USUARIO}?mail=${encodeURIComponent(mailUsuario)}`
-        : `${API_TAREAS}?usuario=${encodeURIComponent(nombreUsuario)}`;
-
       const token = usuario?.token || localStorage.getItem("usuario_token");
-      const res = await fetch(url, { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!token) throw new Error("Sesión de usuario no disponible. Ingresá nuevamente.");
+      const url = API_TAREAS_USUARIO;
+      const res = await fetch(url, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (!res.ok) throw new Error("Error HTTP " + res.status);
 
       const data = await res.json();
@@ -141,8 +140,9 @@ export default function FormularioUsuario({ usuario, onLogout }) {
         return;
       }
       const mail = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
-      if (!mail) {
-        toast.error("El usuario debe tener un email registrado para recibir notificaciones.");
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!mail || !token) {
+        toast.error("Ingresá nuevamente para habilitar notificaciones.");
         return;
       }
       const permission = await Notification.requestPermission();
@@ -160,8 +160,6 @@ export default function FormularioUsuario({ usuario, onLogout }) {
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         });
       }
-      const token = usuario?.token || localStorage.getItem("usuario_token");
-      if (!token) throw new Error("La sesión venció. Ingresá nuevamente.");
       const response = await fetch(`${API_URL.Base}/api/usuarios/push-subscription`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -184,8 +182,6 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     }
     setGuardandoConfirmacion(true);
     try {
-      const mail = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
-      const nombre = typeof usuario === "object" ? String(usuario?.nombre || "").trim() : String(usuario || "").trim();
       const token = usuario?.token || localStorage.getItem("usuario_token");
       if (!token) throw new Error("La sesión venció. Ingresá nuevamente.");
       const response = await fetch(`${API_TAREAS}/${id}/confirmacion`, {
@@ -288,7 +284,7 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     try {
       if (!navigator.onLine) throw new Error("offline");
 
-      const endpoint = mailUsuario ? API_TAREAS_USUARIO : API_TAREAS;
+      const endpoint = API_TAREAS_USUARIO;
       const token = usuario?.token || localStorage.getItem("usuario_token");
       const res = await fetch(endpoint, {
         method: "POST",
@@ -338,7 +334,7 @@ export default function FormularioUsuario({ usuario, onLogout }) {
 
     for (const tarea of pendientes) {
       try {
-        const endpoint = tarea.usuario_mail || tarea.solicitado_por ? API_TAREAS_USUARIO : API_TAREAS;
+        const endpoint = API_TAREAS_USUARIO;
         const token = usuario?.token || localStorage.getItem("usuario_token");
         const res = await fetch(endpoint, {
           method: "POST",
