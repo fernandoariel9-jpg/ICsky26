@@ -42,8 +42,8 @@ export default function UsuarioLogin({ onLogin, switchToRegister, switchToMenu, 
         const data = await res.json();
         toast.success(`Bienvenido ${data.nombre} ✅`);
 
-        // Conservamos el objeto completo del usuario para disponer de
-        // id, servicio, mail, nombre, etc. en el resto de la aplicación.
+        // Guardamos el JWT para autenticar las operaciones del usuario.
+        if (data.token) localStorage.setItem("usuario_token", data.token);
         onLogin(data);
 
         if (recordar) {
