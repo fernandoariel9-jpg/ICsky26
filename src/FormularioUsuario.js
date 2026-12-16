@@ -216,6 +216,7 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     const tareaId = Number(params.get("confirmarTarea"));
     const respuestaPush = params.get("respuesta");
     if (!Number.isInteger(tareaId) || tareaId <= 0) return;
+    setFiltro("enProceso");
     if (respuestaPush === "si") responderConfirmacion(tareaId, "si");
     else setRechazoTareaId(tareaId);
     params.delete("confirmarTarea");
@@ -681,8 +682,8 @@ export default function FormularioUsuario({ usuario, onLogout }) {
                       </button>
                     )}
 
-                    {filtro === "enProceso" && !t.fin && (
-                      <button onClick={() => handleFinalizar(t.id)} className="bg-green-600 text-white px-3 py-1 rounded text-sm">✅ Finalizar</button>
+                    {filtro === "enProceso" && !t.fin && !t.completada && (
+                      <p className="text-xs text-gray-500">La finalización será solicitada por el personal técnico cuando complete el trabajo.</p>
                     )}
                   </div>
                 </div>
