@@ -93,9 +93,17 @@ useEffect(() => {
       });
 
       if (res.ok) {
-        toast.success("✅ Usuario registrado con éxito");
-        if (typeof onRegister === "function") onRegister(nombre);
-        // No redirige al login automáticamente
+        const loginRes = await fetch("https://sky26.onrender.com/usuarios/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mail, password }),
+        });
+        const loginData = await loginRes.json().catch(() => ({}));
+        if (!loginRes.ok || !loginData.token) {
+          throw new Error("Usuario registrado. Iniciá sesión para continuar.");
+        }
+        toast.success("✅ Usuario registrado e ingresado correctamente");
+        if (typeof onRegister === "function") onRegister(loginData);
       } else {
         const data = await res.json().catch(() => ({}));
         toast.error(data.message || "Error al registrar ❌");
