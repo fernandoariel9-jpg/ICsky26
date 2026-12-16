@@ -45,7 +45,8 @@ export default function FormularioUsuario({ usuario, onLogout }) {
         ? `${API_TAREAS_USUARIO}?mail=${encodeURIComponent(mailUsuario)}`
         : `${API_TAREAS}?usuario=${encodeURIComponent(nombreUsuario)}`;
 
-      const res = await fetch(url, { cache: "no-store" });
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      const res = await fetch(url, { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!res.ok) throw new Error("Error HTTP " + res.status);
 
       const data = await res.json();
@@ -159,10 +160,12 @@ export default function FormularioUsuario({ usuario, onLogout }) {
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         });
       }
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!token) throw new Error("La sesión venció. Ingresá nuevamente.");
       const response = await fetch(`${API_URL.Base}/api/usuarios/push-subscription`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mail, subscription }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ subscription }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
@@ -183,14 +186,14 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     try {
       const mail = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
       const nombre = typeof usuario === "object" ? String(usuario?.nombre || "").trim() : String(usuario || "").trim();
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!token) throw new Error("La sesión venció. Ingresá nuevamente.");
       const response = await fetch(`${API_TAREAS}/${id}/confirmacion`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           respuesta,
           motivo: respuesta === "no" ? motivoRechazo.trim() : null,
-          usuario_mail: mail,
-          usuario_nombre: nombre,
         }),
       });
       const payload = await response.json().catch(() => ({}));
