@@ -93,9 +93,11 @@ export default function MonitorIndicadores() {
   const [grupoEdadSeleccionado, setGrupoEdadSeleccionado] = useState(null);
   const [resumenTareas, setResumenTareas] = useState({
     total: 0,
+    totalSky26: 0,
     pendientes: 0,
     enProceso: 0,
-    finalizadas: 0
+    finalizadas: 0,
+    finalizadasSky26: 0
   });
   const [tareasMonitor, setTareasMonitor] = useState([]);
   const [error, setError] = useState("");
@@ -214,11 +216,21 @@ export default function MonitorIndicadores() {
         setIndicadoresPreventivos(dataIndicadores);
         setEdadEquipos(Array.isArray(dataEdadEquipos?.grupos) ? dataEdadEquipos.grupos : []);
         setDetalleEdadEquipos(Array.isArray(dataEdadEquipos?.equipos) ? dataEdadEquipos.equipos : []);
+        const esMigracionAnterior = (t) =>
+          [t.usuario, t.solicitado_por].some(
+            (valor) => String(valor || "").trim().toUpperCase() === "MIGRACION VERSION ANTERIOR"
+          );
+        const tareasSky26 = tareas.filter((t) => !esMigracionAnterior(t));
+        const finalizadas = tareas.filter((t) => t.fin);
+        const finalizadasSky26 = finalizadas.filter((t) => !esMigracionAnterior(t));
+
         setResumenTareas({
           total: tareas.length,
+          totalSky26: tareasSky26.length,
           pendientes: tareas.filter((t) => !t.solucion && !t.fin).length,
           enProceso: tareas.filter((t) => t.solucion && !t.fin).length,
-          finalizadas: tareas.filter((t) => t.fin).length
+          finalizadas: finalizadas.length,
+          finalizadasSky26: finalizadasSky26.length
         });
         setError("");
         setUltimaActualizacion(new Date());
@@ -457,8 +469,9 @@ export default function MonitorIndicadores() {
             <div className="grid grid-cols-4 gap-1.5 2xl:gap-2">
               <TarjetaKPI
                 titulo="Total tareas"
-                valor={resumenTareas.total}
+                valor={`${resumenTareas.total.toLocaleString("es-AR")} / ${resumenTareas.totalSky26.toLocaleString("es-AR")}`}
                 clase="bg-blue-700/80"
+                formula="Total histórico / Tareas propias de Sky26"
               />
               <TarjetaKPI
                 titulo="Pendientes"
@@ -472,8 +485,9 @@ export default function MonitorIndicadores() {
               />
               <TarjetaKPI
                 titulo="Finalizadas"
-                valor={resumenTareas.finalizadas}
+                valor={`${resumenTareas.finalizadas.toLocaleString("es-AR")} / ${resumenTareas.finalizadasSky26.toLocaleString("es-AR")}`}
                 clase="bg-emerald-700/80"
+                formula="Total finalizadas / Finalizadas propias de Sky26"
               />
             </div>
 
