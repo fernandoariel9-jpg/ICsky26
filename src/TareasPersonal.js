@@ -428,15 +428,38 @@ const cargarEstados = async () => {
     setSoluciones((prev) => ({ ...prev, [id]: value }));
   };
 
+  const marcarTareaCompletada = async (id, checked) => {
+    if (!checked) return;
+    try {
+      const token = localStorage.getItem("personal_token");
+      if (!token) throw new Error("Sesión del personal vencida. Ingresá nuevamente.");
+      const res = await fetch(`${API_TAREAS}/${id}/completada`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setTareas((prev) => prev.map((item) => item.id === id ? data.tarea : item));
+      toast.success(data.notificacion_enviada
+        ? "Trabajo completado. Se notificó al usuario para que confirme."
+        : "Trabajo completado. El usuario no tiene notificaciones push activas.");
+    } catch (error) {
+      console.error("Error marcando tarea como completada:", error);
+      toast.error(error.message || "No se pudo completar la tarea");
+    }
+  };
+
   const handleCompletar = async (id) => {
     try {
       const fecha_comp = getFechaLocal();
       const textoSolucion = soluciones[id] || "";
       const solucion = `[${fecha_comp}] ${textoSolucion}`;
       const url = `${API_TAREAS}/${id}/solucion`;
+      const token = localStorage.getItem("personal_token");
+      if (!token) throw new Error("Sesión del personal vencida. Ingresá nuevamente.");
       const res = await fetch(url, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ solucion, asignado: personal.nombre, fecha_comp }),
       });
       if (!res.ok) throw new Error("Error HTTP " + res.status);
@@ -466,9 +489,11 @@ const cargarEstados = async () => {
       ? `${solucionAnterior}\n[${fecha}] ${textoNuevo}`
       : `[${fecha}] ${textoNuevo}`;
     const url = `${API_TAREAS}/${id}/solucion`;
+    const token = localStorage.getItem("personal_token");
+    if (!token) throw new Error("Sesión del personal vencida. Ingresá nuevamente.");
     const res = await fetch(url, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         solucion: solucionFinal,
         asignado: personal.nombre,
@@ -1127,6 +1152,32 @@ if (busqueda.trim()) {
                   )}
 
                   {t.fecha_fin && <p className="text-xs text-gray-500 mt-1">⏰ Finalizado el {formatTimestamp(t.fecha_fin)}</p>}
+
+                  {!t.fin && !!t.solucion && (
+                    <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                      <label className="flex items-center gap-2 font-semibold text-emerald-800">
+                        <input
+                          type="checkbox"
+                          checked={!!t.completada}
+                          disabled={!!t.completada}
+                          onChange={(e) => marcarTareaCompletada(t.id, e.target.checked)}
+                          className="h-5 w-5 accent-emerald-600"
+                        />
+                        Completada — solicitar confirmación al usuario
+                      </label>
+                      {t.completada && (
+                        <p className="mt-1 text-sm text-amber-800">
+                          ⏳ Esperando confirmación del usuario hasta {formatTimestamp(t.fecha_limite_confirmacion)}.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {t.motivo_rechazo && (
+                    <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3">
+                      <p className="font-semibold text-red-800">❌ Motivo del rechazo del usuario</p>
+                      <p className="mt-1 text-sm text-red-700 whitespace-pre-wrap">{t.motivo_rechazo}</p>
+                    </div>
+                  )}
 
                   <div className="mt-3">
                     {filtro === "pendientes" && (

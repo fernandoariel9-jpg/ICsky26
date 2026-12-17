@@ -22,26 +22,30 @@ export default function FormularioUsuario({ usuario, onLogout }) {
   const [checklistUsuario, setChecklistUsuario] = useState({ limpieza_ok: "", integridad_ok: "", verificacion_funcional_ok: "", capacitacion_personal_ok: "", observaciones: "" });
   const [guardandoMantenimiento, setGuardandoMantenimiento] = useState(false);
   const [filtro, setFiltro] = useState("pendientes");
+  const [rechazoTareaId, setRechazoTareaId] = useState(null);
+  const [motivoRechazo, setMotivoRechazo] = useState("");
+  const [guardandoConfirmacion, setGuardandoConfirmacion] = useState(false);
+  const [pushActivo, setPushActivo] = useState(false);
 
   useEffect(() => {
+    if (usuario?.token) localStorage.setItem("usuario_token", usuario.token);
     fetchTareas();
     window.addEventListener("online", enviarTareasPendientes);
     return () => window.removeEventListener("online", enviarTareasPendientes);
-  }, []);
+  }, [usuario?.token]);
 
   const fetchTareas = async () => {
     setLoading(true);
     try {
       if (!usuario) return;
 
-      const mailUsuario = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
-      const nombreUsuario = typeof usuario === "object" ? String(usuario?.nombre || "").trim() : String(usuario || "").trim();
-
-      const url = mailUsuario
-        ? `${API_TAREAS_USUARIO}?mail=${encodeURIComponent(mailUsuario)}`
-        : `${API_TAREAS}?usuario=${encodeURIComponent(nombreUsuario)}`;
-
-      const res = await fetch(url, { cache: "no-store" });
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!token) throw new Error("Sesión de usuario no disponible. Ingresá nuevamente.");
+      const url = API_TAREAS_USUARIO;
+      const res = await fetch(url, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (!res.ok) throw new Error("Error HTTP " + res.status);
 
       const data = await res.json();
@@ -121,6 +125,106 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     }
   };
 
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = window.atob(base64);
+    return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+  }
+
+  const activarNotificacionesUsuario = async () => {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        toast.error("Este navegador no admite notificaciones push.");
+        return;
+      }
+      const mail = typeof usuario === "object" ? String(usuario?.mail || "").trim() : "";
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!mail || !token) {
+        toast.error("Ingresá nuevamente para habilitar notificaciones.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        toast.info("No se habilitaron las notificaciones.");
+        return;
+      }
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        const publicKey = process.env.REACT_APP_VAPID_PUBLIC_KEY;
+        if (!publicKey) throw new Error("No está configurada la clave pública VAPID en el frontend.");
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+      const response = await fetch(`${API_URL.Base}/api/usuarios/push-subscription`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ subscription }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setPushActivo(true);
+      toast.success("Notificaciones activadas. Recibirás avisos de finalización.");
+    } catch (error) {
+      console.error("Error activando notificaciones del usuario:", error);
+      toast.error(error.message || "No se pudieron activar las notificaciones.");
+    }
+  };
+
+  const responderConfirmacion = async (id, respuesta) => {
+    if (respuesta === "no" && !motivoRechazo.trim()) {
+      toast.warn("Debe indicar el motivo del rechazo.");
+      return;
+    }
+    setGuardandoConfirmacion(true);
+    try {
+      const token = usuario?.token || localStorage.getItem("usuario_token");
+      if (!token) throw new Error("La sesión venció. Ingresá nuevamente.");
+      const response = await fetch(`${API_TAREAS}/${id}/confirmacion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          respuesta,
+          motivo: respuesta === "no" ? motivoRechazo.trim() : null,
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setTareas((prev) => prev.map((t) => t.id === id ? payload.tarea : t));
+      setRechazoTareaId(null);
+      setMotivoRechazo("");
+      toast.success(respuesta === "si"
+        ? "Gracias. La tarea quedó finalizada."
+        : "Rechazo registrado. El personal técnico recibió el motivo.");
+      await fetchTareas();
+    } catch (error) {
+      console.error("Error enviando confirmación:", error);
+      toast.error(error.message || "No se pudo registrar la respuesta.");
+      await fetchTareas();
+    } finally {
+      setGuardandoConfirmacion(false);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tareaId = Number(params.get("confirmarTarea"));
+    const respuestaPush = params.get("respuesta");
+    if (!Number.isInteger(tareaId) || tareaId <= 0) return;
+    setFiltro("enProceso");
+    if (respuestaPush === "si") responderConfirmacion(tareaId, "si");
+    else if (respuestaPush === "no") setRechazoTareaId(tareaId);
+    else setRechazoTareaId(null);
+    params.delete("confirmarTarea");
+    params.delete("respuesta");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
+  }, []);
+
   const handleImagenChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -181,10 +285,11 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     try {
       if (!navigator.onLine) throw new Error("offline");
 
-      const endpoint = mailUsuario ? API_TAREAS_USUARIO : API_TAREAS;
+      const endpoint = API_TAREAS_USUARIO;
+      const token = usuario?.token || localStorage.getItem("usuario_token");
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: \`Bearer \${token}\` } : {}) },
         body: JSON.stringify(bodyToSend),
       });
 
@@ -230,10 +335,11 @@ export default function FormularioUsuario({ usuario, onLogout }) {
 
     for (const tarea of pendientes) {
       try {
-        const endpoint = tarea.usuario_mail || tarea.solicitado_por ? API_TAREAS_USUARIO : API_TAREAS;
+        const endpoint = API_TAREAS_USUARIO;
+        const token = usuario?.token || localStorage.getItem("usuario_token");
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: \`Bearer \${token}\` } : {}) },
           body: JSON.stringify(tarea),
         });
         if (!res.ok) throw new Error("Error HTTP " + res.status);
@@ -394,6 +500,7 @@ export default function FormularioUsuario({ usuario, onLogout }) {
 
       <p className="flex space-x-2 mb-4 justify-center">
         <button onClick={fetchTareas} className="bg-blue-400 text-white px-3 py-1 rounded-xl text-sm">🔄 Actualizar lista</button>
+        <button type="button" onClick={activarNotificacionesUsuario} className="bg-amber-500 text-white px-3 py-1 rounded-xl text-sm">{pushActivo ? "🔔 Notificaciones activas" : "🔔 Activar notificaciones"}</button>
         <button onClick={onLogout} className="bg-red-500 text-white px-3 py-1 rounded-xl text-sm">Cerrar sesión</button>
       </p>
 
@@ -484,6 +591,70 @@ export default function FormularioUsuario({ usuario, onLogout }) {
 
                   {t.fecha_fin && <p className="text-xs text-gray-500 mt-1">⏰ Finalizado el {formatTimestamp(t.fecha_fin)}</p>}
 
+                  {t.completada && !t.fin && (
+                    <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                      <p className="font-semibold text-amber-900">🛠️ El personal técnico informó que el trabajo está completado.</p>
+                      <p className="mt-1 text-sm text-amber-800">¿Desea finalizar la tarea?</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={guardandoConfirmacion}
+                          onClick={() => responderConfirmacion(t.id, "si")}
+                          className="rounded-lg bg-green-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                        >
+                          Sí, finalizar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={guardandoConfirmacion}
+                          onClick={() => { setRechazoTareaId(t.id); setMotivoRechazo(""); }}
+                          className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                        >
+                          No, todavía no
+                        </button>
+                      </div>
+                      {rechazoTareaId === t.id && (
+                        <div className="mt-3 rounded-lg border border-red-200 bg-white p-3">
+                          <label className="block text-sm font-semibold text-gray-800">
+                            Indique el motivo del rechazo (obligatorio)
+                            <textarea
+                              value={motivoRechazo}
+                              onChange={(e) => setMotivoRechazo(e.target.value)}
+                              rows={3}
+                              maxLength={2000}
+                              required
+                              className="mt-1 w-full rounded-lg border border-gray-300 p-2"
+                              placeholder="Explique qué problema persiste o qué trabajo falta realizar..."
+                            />
+                          </label>
+                          <div className="mt-2 flex gap-2">
+                            <button
+                              type="button"
+                              disabled={guardandoConfirmacion || !motivoRechazo.trim()}
+                              onClick={() => responderConfirmacion(t.id, "no")}
+                              className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                              Enviar rechazo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setRechazoTareaId(null); setMotivoRechazo(""); }}
+                              className="rounded-lg bg-gray-200 px-3 py-2 text-sm text-gray-700"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {t.motivo_rechazo && (
+                    <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3">
+                      <p className="font-semibold text-red-800">📝 Motivo del rechazo informado</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-red-700">{t.motivo_rechazo}</p>
+                    </div>
+                  )}
+
                   <div className="mt-3 space-x-2">
                     {filtro === "pendientes" && (
                       <button
@@ -513,8 +684,8 @@ export default function FormularioUsuario({ usuario, onLogout }) {
                       </button>
                     )}
 
-                    {filtro === "enProceso" && !t.fin && (
-                      <button onClick={() => handleFinalizar(t.id)} className="bg-green-600 text-white px-3 py-1 rounded text-sm">✅ Finalizar</button>
+                    {filtro === "enProceso" && !t.fin && !t.completada && (
+                      <p className="text-xs text-gray-500">La finalización será solicitada por el personal técnico cuando complete el trabajo.</p>
                     )}
                   </div>
                 </div>

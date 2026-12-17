@@ -44,9 +44,28 @@ function Main() {
   const [usuario, setUsuario] = useState(() => leerSesion("sky26_sesion_usuario"));
   const [personal, setPersonal] = useState(() => leerSesion("sky26_sesion_personal"));
 
+  useEffect(() => {
+    if (usuario || personal) return;
+    const token = localStorage.getItem("usuario_token");
+    if (!token) return;
+    fetch("https://sky26.onrender.com/usuarios/me", {
+      headers: { Authorization: `Bearer ${token}` }
+    }).then(async (res) => {
+      if (!res.ok) throw new Error("Sesión vencida");
+      const datos = await res.json();
+      const sesion = { ...datos, token };
+      sessionStorage.setItem("sky26_sesion_usuario", JSON.stringify(sesion));
+      setUsuario(sesion);
+    }).catch(() => {
+      localStorage.removeItem("usuario_token");
+      sessionStorage.removeItem("sky26_sesion_usuario");
+    });
+  }, [usuario, personal]);
+
   const iniciarUsuario = (datos) => {
     sessionStorage.removeItem("sky26_sesion_personal");
     sessionStorage.setItem("sky26_sesion_usuario", JSON.stringify(datos));
+    if (datos?.token) localStorage.setItem("usuario_token", datos.token);
     setPersonal(null);
     setUsuario(datos);
   };
@@ -93,6 +112,7 @@ function Main() {
     sessionStorage.removeItem("sky26_sesion_usuario");
     sessionStorage.removeItem("sky26_sesion_personal");
     sessionStorage.removeItem("sky26_vista_personal");
+    localStorage.removeItem("usuario_token");
     localStorage.removeItem("personal_token");
     setUsuario(null);
     setPersonal(null);
