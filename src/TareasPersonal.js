@@ -489,9 +489,11 @@ const cargarEstados = async () => {
       ? `${solucionAnterior}\n[${fecha}] ${textoNuevo}`
       : `[${fecha}] ${textoNuevo}`;
     const url = `${API_TAREAS}/${id}/solucion`;
+    const token = localStorage.getItem("personal_token");
+    if (!token) throw new Error("Sesión del personal vencida. Ingresá nuevamente.");
     const res = await fetch(url, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         solucion: solucionFinal,
         asignado: personal.nombre,
