@@ -29,6 +29,8 @@ self.addEventListener("notificationclick", (event) => {
   if (payload.id) base.searchParams.set("confirmarTarea", String(payload.id));
   if (event.action === "si" || event.action === "no") {
     base.searchParams.set("respuesta", event.action);
+  } else if (!event.action) {
+    base.searchParams.set("respuesta", "ver");
   }
   event.waitUntil(clients.openWindow(base.toString()));
 });
