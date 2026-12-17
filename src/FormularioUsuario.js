@@ -217,7 +217,8 @@ export default function FormularioUsuario({ usuario, onLogout }) {
     if (!Number.isInteger(tareaId) || tareaId <= 0) return;
     setFiltro("enProceso");
     if (respuestaPush === "si") responderConfirmacion(tareaId, "si");
-    else setRechazoTareaId(tareaId);
+    else if (respuestaPush === "no") setRechazoTareaId(tareaId);
+    else setRechazoTareaId(null);
     params.delete("confirmarTarea");
     params.delete("respuesta");
     const query = params.toString();
