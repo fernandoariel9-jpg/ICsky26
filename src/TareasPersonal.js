@@ -431,9 +431,11 @@ const cargarEstados = async () => {
   const marcarTareaCompletada = async (id, checked) => {
     if (!checked) return;
     try {
+      const token = localStorage.getItem("personal_token");
+      if (!token) throw new Error("Sesión del personal vencida. Ingresá nuevamente.");
       const res = await fetch(`${API_TAREAS}/${id}/completada`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
